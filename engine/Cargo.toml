@@ -1,0 +1,24 @@
+[package]
+name = "veridelta"
+version = "0.1.0"
+edition = "2021"
+description = "VeriDelta: Proof-Aware Query Optimization and Incremental Maintenance for Dynamic Verifiable Databases"
+
+[dependencies]
+ark-bn254 = { version = "0.4", features = ["curve"] }
+ark-ec = { version = "0.4", features = ["parallel"] }
+ark-ff = { version = "0.4", features = ["parallel"] }
+ark-poly = { version = "0.4", features = ["parallel"] }
+ark-serialize = "0.4"
+ark-std = { version = "0.4", features = ["parallel"] }
+blake3 = "1.5"
+rayon = "1.10"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+rand_chacha = "0.3"
+rand_core = "0.6"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

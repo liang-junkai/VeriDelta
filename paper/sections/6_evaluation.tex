@@ -1,0 +1,176 @@
+\section{Evaluation}
+\label{sec:eval}
+
+We evaluate \sys on 32-core CPUs across five workloads: (1)~paired 3-table TPC-H-style updates and five-epoch two-sided maintenance; (2)~multi-join reordering across 22 graphs and executed 3-table plans; (3)~1-join update-ratio crossovers and online dispatch; (4)~cold, warm, dynamic, and five-wave PMV reuse on both backends; and (5)~$N$, Root-$K$, and live-$\mathsf{MAX}$ scaling.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.99\textwidth]{figures/fig3_tpch_e2e}
+  \caption{Commit-plus-prove latency on 3-table dynamic TPC-H workloads (log scale, one-SD error bars; lower is better). (a) All 10 queries at $N=10^5$, $\rho=0.10\%$ ($n=5$). (b) Two-join \texttt{Q3} scaling across $N \in \{10^4, 10^5, 10^6\}$ at $\rho=0.10\%$ ($n=3$ at $10^6$).}
+  \Description{Grouped bar chart comparing Full-Reprove (Proxy), IncrCommit (Proxy), VeriDelta-KZG, VeriDelta-Light, and VeriDelta-Merkle across 10 query-equivalent TPC-H-style queries at N=100,000, alongside log-log scaling curves for Q3 from 10k to 1M rows.}
+  \label{fig:tpch_e2e}
+\end{figure*}
+
+\subsection{Experimental Setup}
+\label{sec:eval-setup}
+
+\begin{table*}[t]
+  \caption{Dynamic 3-table TPC-H latency, proof size, and paired speedup over \fullrep (sample means; $n=5$ at $10^4$--$10^5$, $n=3$ at $10^6$; error bars in Fig.~\ref{fig:tpch_e2e}). \texttt{C+P} is commit+prove time; \texttt{E2E} adds verification; \texttt{Proof / Wire} gives non-$\Delta$ proof vs.\ total wire KiB.}
+  \label{tab:tpch_summary}
+  \normalsize
+  \setlength{\tabcolsep}{1.8pt}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrlcrrrrrr@{}}
+    \toprule
+    $N$ & $\rho$ ($|\Delta|$) & System (Query) & Runs (Act.) & Match / Gap & C+P (ms) & E2E (ms) & Proof / Wire & C+P Spd. & E2E Spd. \\
+    \midrule
+    $10^4$ & $0.10\%$ ($10$) & \fullrep (\texttt{Q3})$^{\mathrm{e}}$ & 5 (N/A) & $0.0 / 0.0$ & $2{,}271.5$ & $2{,}339.7$ & $71.3 / 71.3$ & $1.00\times$ & $1.00\times$ \\
+    $10^4$ & $0.10\%$ ($10$) & \textsc{VD-KZG} (\texttt{Q3})$^\dagger$ & 5 (1/5) & $0.0 / 0.2$ & $101.8$ & $118.8$ & $1.3 / 1.9$ & $23.36\times$ & $20.55\times$ \\
+    $10^4$ & $0.10\%$ ($10$) & \textsc{VD-Light} (\texttt{Q3})$^\dagger$ & 5 (1/5) & $0.0 / 0.2$ & $8.8$ & $12.2$ & $0.3 / 1.0$ & $1{,}227.6\times$ & $519.50\times$ \\
+    \midrule
+    $10^5$ & $0.10\%$ ($100$) & \fullrep (\texttt{Q3})$^{\mathrm{e}}$ & 5 (N/A) & $0.0 / 0.0$ & $17{,}598.1$ & $17{,}874.2$ & $683.8 / 683.8$ & $1.00\times$ & $1.00\times$ \\
+    $10^5$ & $0.10\%$ ($100$) & \incrcmp (\texttt{Q3})$^{\mathrm{e}}$ & 5 (N/A) & $0.0 / 0.0$ & $17{,}677.4$ & $17{,}952.3$ & $683.8 / 683.8$ & $1.00\times$ & $1.00\times$ \\
+    $10^5$ & $0.10\%$ ($100$) & \textsc{VD-Merkle} (\texttt{Q3}) & 5 (5/5) & $6.4 / 2.8$ & $23.3$ & $23.4$ & $9.8 / 16.1$ & $761.11\times$ & $769.81\times$ \\
+    $10^5$ & $0.10\%$ ($100$) & \textsc{VD-KZG} (\texttt{Q3}) & 5 (5/5) & $6.4 / 2.8$ & $320.7$ & $368.7$ & $5.9 / 12.2$ & $55.55\times$ & $49.03\times$ \\
+    $10^5$ & $0.10\%$ ($100$) & \textsc{VD-Light} (\texttt{Q3}) & 5 (5/5) & $6.4 / 2.8$ & $112.2$ & $129.3$ & $4.0 / 10.3$ & $173.24\times$ & $151.10\times$ \\
+    $10^5$ & $1.00\%$ ($1{,}000$) & \textsc{VD-KZG} (\texttt{Q3}) & 5 (5/5) & $79.2 / 31.6$ & $2{,}369.2$ & $2{,}697.9$ & $56.0 / 118.6$ & $7.47\times$ & $6.66\times$ \\
+    \midrule
+    $10^6$ & $0.10\%$ ($1{,}000$) & \fullrep (\texttt{Q3})$^{\mathrm{e}}$ & 3 (N/A) & $0.0 / 0.0$ & $167{,}374.6$ & $169{,}647.2$ & $6{,}809.5 / 6{,}809.5$ & $1.00\times$ & $1.00\times$ \\
+    $10^6$ & $0.10\%$ ($1{,}000$) & \incrcmp (\texttt{Q3})$^{\mathrm{e}}$ & 3 (N/A) & $0.0 / 0.0$ & $167{,}495.5$ & $169{,}776.6$ & $6{,}809.5 / 6{,}809.5$ & $1.00\times$ & $1.00\times$ \\
+    $10^6$ & $0.10\%$ ($1{,}000$) & \textsc{VD-Merkle} (\texttt{Q3}) & 3 (3/3) & $82.3 / 30.3$ & $210.5$ & $211.8$ & $139.1 / 201.6$ & $795.12\times$ & $801.12\times$ \\
+    $10^6$ & $0.10\%$ ($1{,}000$) & \textsc{VD-KZG} (\texttt{Q3}) & 3 (3/3) & $82.3 / 30.3$ & $2{,}434.9$ & $2{,}763.0$ & $57.0 / 119.6$ & $68.88\times$ & $61.51\times$ \\
+    $10^6$ & $0.10\%$ ($1{,}000$) & \textsc{VD-Light} (\texttt{Q3}) & 3 (3/3) & $82.3 / 30.3$ & $1{,}249.4$ & $1{,}411.8$ & $46.6 / 109.1$ & $134.94\times$ & $120.95\times$ \\
+    $10^6$ & $0.10\%$ ($1{,}000$) & \fullrep (\texttt{Q1})$^{\mathrm{e}}$ & 3 (N/A) & $0.0 / 0.0$ & $167{,}094.1$ & $169{,}280.0$ & $6{,}530.8 / 6{,}530.8$ & $1.00\times$ & $1.00\times$ \\
+    $10^6$ & $0.10\%$ ($1{,}000$) & \textsc{VD-KZG} (\texttt{Q1}) & 3 (3/3) & $952.3 / 0.0$ & $1{,}321.8$ & $1{,}514.9$ & $23.0 / 85.6$ & $126.42\times$ & $111.75\times$ \\
+    $10^6$ & $0.10\%$ ($1{,}000$) & \textsc{VD-Light} (\texttt{Q1}) & 3 (3/3) & $952.3 / 0.0$ & $24.9$ & $51.3$ & $12.5 / 75.1$ & $6{,}722.6\times$ & $3{,}298.0\times$ \\
+    \bottomrule
+  \end{tabular*}
+  \vspace{1pt}
+  {\scriptsize $^{\mathrm{e}}$Cost-proxy baselines omit wire deserialization and delta filtering (\S\ref{sec:eval-e2e}). $^\dagger$\texttt{Act.} counts runs with $\ge 1$ surviving delta (at $10^4, 0.10\%$, $1/5$ \texttt{Q3} runs has 1 FK gap and 0 matches).}
+\end{table*}
+
+All benchmarks run exclusively on CPU nodes on UH HPC \texttt{core64} (\texttt{node098}--\texttt{node110}, \texttt{RAYON\_NUM\_THREADS=32}, zero GPUs). One-time BN254 KZG setup generates domains of size $B=64$ (buckets), $K=16{,}384$ (root directory supporting $524{,}288$ keys at $50\%$ fill), $4{,}096$ (12-bit range table $C_T$), and $1{,}024$ (group aggregates and deltas).
+
+A single \texttt{core64} calibration (job 2846092) governs \textsc{EXP 1, 2, 4, 5}: $c_{\mathrm{plain}}=0.00015$, $c_{\mathrm{upd}}=0.0287$, $c_{\mathrm{ifft}}=1.96$, $c_{\mathrm{open}}=3.90$, $c_{\mathrm{LU}}=0.0253$, $c_{\mathrm{SM}}^{\parallel}=0.199$, and $c_{\mathrm{fix}}=81.71$\,ms ($B_{\Delta}=96$). \textsc{EXP 3} (job 2843824) uses its archived R4 calibration (job 2843780, \texttt{calibrated\_\allowbreak model\_\allowbreak r4\_\allowbreak 2843780.json}: $c_{\mathrm{upd}}=0.0252$, $c_{\mathrm{ifft}}=2.09$, $c_{\mathrm{open}}=3.66$, $c_{\mathrm{LU}}=0.0255$, $c_{\mathrm{SM}}^{\parallel}=0.195$, $c_{\mathrm{fix}}=81.33$). R6 runs execute under jobs 2846227--2846229; \texttt{KiB} values use base-1024 bytes.
+
+Our 3-table schema (\texttt{lineitem}, \texttt{orders} at $N/4$, \texttt{customer} at $N/20$) uses unique primary keys and valid civil dates (\texttt{1992-01-01} to \texttt{1998-12-31}):
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \emph{Dynamic TPC-H (\textsc{EXP 1a/1b}):} Fact Z-Sets ($70/20/10\%$ \texttt{INS/\allowbreak UPD/\allowbreak DEL}), $N\!\in\!\{10^4,10^5,10^6\}$, $\rho\!\in\!\{0.01,0.10,1.00\%\}$ (354 complete 5-method groups; at $10^6$, outer rates cover \texttt{Q1,Q3,Q6,Q9} giving $30{+}12{+}12{=}54$ groups). \textsc{EXP 1b} ($N=10^5, n=3$) chains five two-sided epochs with Epoch~3$\to$4 restore.
+  \item \emph{Multi-Join Planning (\textsc{EXP 2}):} 22 connected graphs (10 TPC-H, 6 SSB~\cite{oneil2009ssb}, 6 churn) vs.\ \texttt{PlainOpt}~\cite{selinger1979access}, \texttt{PlainOrder+ProofOps}, \texttt{VDOrder+LDJOnly}, \texttt{StaticProofOpt}, and exhaustive search, plus five executed 3-table chains ($n=5$).
+  \item \emph{Crossover (\textsc{EXP 3}):} 14 update ratios $\rho\!\in\![0.05\%,20\%]$ over five $(N,\alpha_p)$ configs (incl.\ out-of-sample $80\text{k}, 0.25$) on one symmetric stream.
+  \item \emph{BI PMVs (\textsc{EXP 4}):} 16 queries sharing 1/2-join cores ($16{,}384$ rows, $m\!\in\!\{2,4,8,16\}$), dynamic $|\Delta|=66$ 3-way checks, and a five-wave KZG horizon ($n=3$).
+  \item \emph{Scaling (\textsc{EXP 5}):} Fixed $|\Delta_L|=96, |\Delta_O|=24$ ($N=10^4\!\to\!10^6$), $K\!\in\![1\text{k}, 64\text{k}]$ ($u=65$), and a 32-delete $\mathsf{MAX}$ fallback benchmark ($N=50\text{k}$).
+\end{enumerate}
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.99\textwidth]{figures/fig4_plan_flips}
+  \caption{Proof-aware query optimization across 22 multi-join workloads. (a) Modeled speedup over incremental baselines (\texttt{PlainOpt}, fixed-order \texttt{Plain+Ops}; top, linear) and static full-proving \texttt{StaticOpt} (bottom, log; $1\times$ dotted). (b) Share of workloads that flip plans or beat fixed join order by $>1\%$.}
+  \Description{Two-panel figure. Panel (a) stacks two aligned vertical bar charts across 22 multi-join workloads: a linear top tier comparing VeriDelta against PlainOpt and PlainOrder+ProofOps, and a logarithmic bottom tier comparing VeriDelta against StaticProofOpt. Panel (b) summarizes structural flip rates and reordering gain percentages.}
+  \label{fig:plan_flips}
+\end{figure*}
+
+\subsection{Query-Equivalent TPC-H and Two-Sided Runs}
+\label{sec:eval-e2e}
+
+Figure~\ref{fig:tpch_e2e} and Table~\ref{tab:tpch_summary} summarize \textsc{EXP 1a} across $1{,}770$ query runs. All runs pass SQL equivalence; $1{,}062/1{,}062$ incremental runs pass performed wire round-trips ($708$ proxy rows inapplicable), and $1{,}416/1{,}416$ carried-state runs pass rebuild checks ($354$ fresh builds inapplicable). At $|\Delta|=1{,}000$, \texttt{audit\_r6\_ledger.py} verifies exact delta framing: \textsc{VD-KZG}/\textsc{Light} encode $11$ sub-batches ($64{,}088$\,B), while \textsc{VD-Merkle} encodes one vector ($64{,}008$\,B).
+
+We find that replacing only table commitment updates leaves proving dominant: \incrcmp cuts $O(N)$ commitment time from $643.7$--$826.3$\,ms to $3.9$--$5.3$\,ms (per-run bounds; query means $645.2$--$821.4$ and $4.3$--$4.9$\,ms), yet stays at $1.00\times$ end-to-end because it still re-proves all $N$ rows. In contrast, \sys scales with $|\Delta|$ rather than $N$. At $N=10^6, \rho=0.10\%$ (mean paired ratios), \textsc{VD-Merkle} spends $206$--$209$\,ms hashing dirty chunks and $0.1$--$7.0$\,ms proving, running $5.9\times$--$46.4\times$ faster in \texttt{C+P} than LogUp-enabled \textsc{VD-KZG} ($17.1\times$--$128.3\times$ over \fullrep).
+
+Comparing backends exposes a clean latency-versus-bundle trade-off. Omitting redundant delta LogUps lets \textsc{VD-Light} beat \textsc{VD-Merkle} on filter-aggregates \texttt{Q1}/\texttt{Q6} ($8.42\times$/$8.68\times$ paired; $24.9$/$23.9$\,ms) and \texttt{Q14} ($1.31\times$); on \texttt{Q10}, seed variance flips the paired mean ($1.13\times$) against ratio-of-means ($0.92\times$). Conversely, on six 1/2-join queries (\texttt{Q3,Q4,Q5,Q7,Q9,Q12}), \textsc{VD-KZG} produces $1.19\times$--$3.14\times$ smaller non-$\Delta$ bundles and $1.05\times$--$2.84\times$ lower L1 calldata gas (\texttt{Q9}: $389.2$ vs.\ $1{,}222.6$\,KiB), while unaggregated per-bucket precompiles raise total modeled EVM gas $1.09\times$--$1.79\times$. Across update ratios on \texttt{Q3} ($N=10^6$), \textsc{VD-KZG} reaches $496.5\times$ at $\rho=0.01\%$ and $7.3\times$ at $\rho=1.00\%$ ($0/42$ empty batches at $10^6,\rho\ge0.10\%$; $95/354$ overall).
+
+Note on timing boundaries: \texttt{C+P} sums commit and prove components; KZG stops \texttt{prove\_ms} pre-serialization (buffer checks live in \texttt{whole\_request\_ms}), Merkle includes serialization, and \incrcmp encloses rebuild checks.
+
+\begin{table}[t]
+  \caption{Five-epoch two-sided update maintenance ($N=10^5$, $n=3$ sample means in ms; per-seed SDs in \texttt{exp1\_multiepoch.json}), including Epoch~3$\to$4 checkpoint restore.}
+  \label{tab:multiepoch}
+  \small
+  \setlength{\tabcolsep}{1.5pt}
+  \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+    \toprule
+    Q & Epoch (Deltas) & VD$^\dagger$ & Tr./V & FR & Spd. & KiB \\
+    \midrule
+    \texttt{Q1} & EP1 (191/0/0) & $353$ & $2/52$ & $17{,}049$ & $48.3\times$ & $18$ \\
+    \texttt{Q1} & EP2 (0/0/0)$^*$ & $0$ & $0/0$ & $17{,}141$ & N/A & $0$ \\
+    \texttt{Q1} & EP5 (193/0/0) & $317$ & $2/50$ & $17{,}249$ & $54.4\times$ & $18$ \\
+    \midrule
+    \texttt{Q3} & EP1 (14/0/0) & $1{,}463$ & $956/127$ & $17{,}372$ & $11.9\times$ & $87$ \\
+    \texttt{Q3} & EP2 (0/121/0) & $1{,}425$ & $383/295$ & $17{,}297$ & $12.1\times$ & $72$ \\
+    \texttt{Q3} & EP3 (15/124/0) & $2{,}995$ & $1{,}383/431$ & $17{,}295$ & $5.8\times$ & $162$ \\
+    \texttt{Q3} & EP4 (15/93/167) & $4{,}111$ & $1{,}317/712$ & $17{,}508$ & $4.3\times$ & $216$ \\
+    \texttt{Q3} & EP5 (18/105/0) & $2{,}709$ & $1{,}282/360$ & $17{,}388$ & $6.4\times$ & $147$ \\
+    \midrule
+    \texttt{Q5} & EP3 (24/124/0) & $3{,}150$ & $1{,}381/444$ & $17{,}222$ & $5.5\times$ & $167$ \\
+    \texttt{Q5} & EP4 (20/93/167) & $4{,}147$ & $1{,}309/720$ & $17{,}586$ & $4.2\times$ & $219$ \\
+    \bottomrule
+  \end{tabular*}
+  \vspace{1pt}
+  {\scriptsize Deltas: mean (matched facts/hop-1/hop-2 fan-out). $^\dagger$Includes transitions (\texttt{Tr.}) and fact commits. $^*$No-op on dim.-only updates.}
+\end{table}
+
+Table~\ref{tab:multiepoch} confirms zero cumulative drift across five simultaneous fact-and-dimension epochs ($90$ runs, $36/36$ digest links). At Epoch~3$\to$4, the auditor drops its in-process checkpoint and restores from bytes ($9/9$ vs.\ $0/45$ \fullrep) in $6.64$\,ms from a $1{,}736$\,B anchor ($c=49$; display map separate). Including reverse-FK transitions inside \texttt{VD}, joined \texttt{Q3/Q5} run $4.24\times$--$12.14\times$ faster than \fullrep with $3.1\times$--$9.5\times$ smaller proofs (\texttt{Q1}: $48.26\times$--$54.87\times$).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.99\columnwidth]{figures/fig5_phase_transition}
+  \caption{Update-ratio crossover between incremental \texttt{Delta-Lookup} and the \texttt{Sort-Merge} cost proxy ($\alpha_p{=}0.15$ ref.\ curve) at $N=50{,}000$ (one-SD bars; \S\ref{sec:eval-phase} matches each $\alpha_p$'s own \texttt{SMJ} runs). Dotted vertical lines mark $\hat{\tau}^*(N,\alpha_p)$ from Eq.~\eqref{eq:tau-star}.}
+  \Description{Log-log plot comparing equivalent 1-join Batch-SortMergeJoin latency with Delta-Lookup latency across three selectivity curves at N=50,000, with vertical predicted crossover lines.}
+  \label{fig:phase_transition}
+\end{figure}
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.99\textwidth]{figures/fig6_pmv_breakdown_stress}
+  \caption{View reuse and scaling benchmarks (one-SD error bars on (a),(c); component means on (b); lower is better). (a) Multi-query KZG PMV proving time: first-run build vs.\ warm reuse across $m \in \{2,4,8,16\}$ queries. (b) Proving breakdown across root directory sizes $K \in [1\text{k}, 64\text{k}]$ ($|\Delta|=96$). (c) Post-delete $\mathsf{MAX}$ fallback cost vs.\ deleted-maximum rate.}
+  \Description{Three-panel figure showing cold vs. warm joined PMV proving times on the left, Root-K O(uK) scaling stacked bars in the center, and post-delete live MAX fallback cost bars on the right.}
+  \label{fig:pmv_stress}
+\end{figure*}
+
+\subsection{Optimizer Ablations and Executed Plans}
+\label{sec:eval-flips}
+
+\begin{table}[t]
+  \caption{Executed 3-table join-order validation on KZG ($n=5$ means, ms; SDs in \texttt{exp2\_*\_validation.json}; job 2846228). Compares fixed-order \texttt{Plain+Ops} (\texttt{PO}) vs.\ \sys (\texttt{VD}), zero forced overrides.}
+  \label{tab:real_plan_val}
+  \small
+  \setlength{\tabcolsep}{1.0pt}
+  \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lcrrrrrrr@{}}
+    \toprule
+    Case & Flip & Maint. & PO & VD & Mod. & Stdy. & Net & 1st \\
+    \midrule
+    \texttt{FLIP-1} & $\checkmark$ & $0/40$ & $1070$ & $923$ & $1.41\times$ & $1.16\times$ & $1.11\times$ & $1.01\times$ \\
+    \texttt{FLIP-2} & $\checkmark$ & $0/41$ & $1955$ & $1784$ & $1.57\times$ & $1.10\times$ & $1.07\times$ & $1.02\times$ \\
+    \texttt{FLIP-3} & $\checkmark$ & $0/5$ & $998$ & $906$ & $1.44\times$ & $1.10\times$ & $1.09\times$ & $0.99\times$ \\
+    \texttt{BOUND-4} & $\checkmark^\ddagger$ & $0/113$ & $1402$ & $1357$ & $1.09\times$ & $1.03\times$ & $0.95\times$ & $0.90\times$ \\
+    \texttt{CTRL-5} & $\times$ & $1257/1252$ & $17633$ & $17636$ & $1.00\times$ & $1.00\times$ & $1.00\times$ & $1.00\times$ \\
+    \bottomrule
+  \end{tabular*}
+  \vspace{1pt}
+  {\scriptsize \texttt{Maint.}: \texttt{PO/VD} view maintenance (ms). $^\ddagger$Mid-table churn ($113$\,ms) erases steady gain ($0.95\times$ net); Merkle numbers in text.}
+\end{table}
+
+We find that proof-cost planning frequently alters join order, not merely physical operators (Figure~\ref{fig:plan_flips}). \sys's Pareto DP matches exhaustive search with $0.0000\%$ gap across all 22 connected graphs. Relative to \texttt{PlainOpt}, all $22/22$ plans change and $17/22$ ($77.3\%$) flip join order (median $1.21\times$, max $2.34\times$). Relative to strong fixed-order \texttt{PlainOrder+ProofOps}, $14/22$ win by $>1\%$ and $16/22$ exceed $1{+}10^{-6}\times$ (\texttt{TPCH-MJ9} raw $1.0000000000000002\times$ treated as a tie; max $1.99\times$ on \texttt{ASYM-4}); relative to \texttt{StaticProofOpt}, $19/22$ flip (median $25.64\times$, max $371.50\times$).
+
+Table~\ref{tab:real_plan_val} verifies dispatched 3-table trees ($25/25$ SQL-equiv.\ on both backends, \texttt{filter\_sel=1.0}). On KZG, \texttt{FLIP-1}--\texttt{3} win $5/5$ repetitions ($1.10\times$--$1.16\times$ steady, $1.07\times$--$1.11\times$ net vs.\ modeled $1.41\times$--$1.57\times$), while high mid-table churn turns \texttt{BOUND-4} to $0.95\times$ net ($0/5$ wins); symmetric \texttt{CTRL-5} matches at $1.00\times$. On \textsc{VD-Merkle}, \texttt{FLIP-1}--\texttt{3} gain $1.55\times$--$1.82\times$ steady, but copy-on-write view cloning ($3.43$--$6.20$\,ms) lowers net speedups to $0.08\times$--$0.16\times$ ($0/5$ wins).
+
+\subsection{Update-Ratio Crossover and Online Dispatch}
+\label{sec:eval-phase}
+
+We find that the optimal join operator shifts predictably with selectivity $\alpha_p$ (Figure~\ref{fig:phase_transition}, $210/210$ SQL-equiv., job 2843824). At $N=50\text{k}$, observed crossovers move from $13.26\%$ ($\alpha_p=0.05$, $\hat{\tau}^*=18.00\%$) to $10.29\%$ ($0.15$, $12.49\%$) and $5.62\%$ ($0.50$, $6.03\%$). On out-of-sample $(80\text{k}, 0.25)$, it crosses at $8.01\%$ ($\hat{\tau}^*=9.39\%$). Because the $42/210$ \textsc{SMJ}-proxy dispatches omit join/aggregate circuits, $\hat{\tau}^*_{\mathrm{KZG}}$ is biased conservatively downward.
+
+Against the offline oracle, $\hat{\tau}^*$ selects the faster arm on $197/210$ trials ($93.8\%$; $41/42$ out-of-sample) and stays within $5\%$ regret on $202/210$ (live dispatch: $198/210$), outperforming fixed $5\%$ ($175/210$) and $10\%$ ($192/210$) thresholds. An offline R5 calibration replay (job 2846092) yields $200/210$ faster ($203/210$ $\le 5\%$; 3 flips at $50\text{k}, 0.50, 6\%$).
+
+\subsection{Joined PMVs: Static, Dynamic, and Horizon}
+\label{sec:eval-pmv}
+
+We find that joined PMVs break even on the second refresh on KZG and on the first large batch on Merkle (Figure~\ref{fig:pmv_stress}(a); distinct subsumed queries over an authenticated view root vs.\ standalone \texttt{No-Reuse}). On a cold KZG batch ($16{,}384$ rows), PMVs run at $0.72\times$--$0.99\times$ vs.\ \texttt{No-Reuse}, yet warm refreshes drop to $546$--$7{,}448$\,ms (\textbf{$7.17\times$--$12.24\times$ faster}), with $1.75\times$--$2.58\times$ total bytes including one-time $56$\,B/row view transfer. On \textsc{VD-Merkle}, PMVs win even cold at $m\!\ge\!8$ ($1.25\times$--$1.36\times$) and reach $8.75\times$--$10.71\times$ warm query-only ($2.30\times$--$3.08\times$ including verify).
+
+Under dynamic updates ($|\Delta|=66$, $25/25$ exact 3-way map equality), dynamic KZG PMVs beat post-state \fullrep by $6.57\times$--$8.50\times$, while windowed \textsc{Direct-Incr} remains $3.01\times$--$3.77\times$ faster. Across the five-wave KZG horizon (job 2846229, $120/120$ verified \textsc{Direct-Incr} checks incl.\ both \texttt{W5} \texttt{snap$_1$} misses), cumulative proving totals are $132.28$\,s (\textsc{No-Reuse}, $4.41$\,MiB proxy), $84.20$\,s (\textsc{Joined-PMV}, $4.23$\,MiB proof / $4.71$\,MiB incl.\ $0.48$\,MiB view transfer), $72.73$\,s (\textsc{PersistentExactCache}, $2.43$\,MiB), and $47.25$\,s (\textsc{Direct-Incr}, $1.60$\,MiB).
+
+\subsection{Scalability, \texorpdfstring{Root-$K$}{Root-K}, and \texorpdfstring{$\mathsf{MAX}$}{MAX} Fallback}
+\label{sec:eval-stress}
+
+We find weak dependence on $N$ at fixed $K$ on these workloads. Holding $|\Delta_L|=96, |\Delta_O|=24$ and $K=16{,}384$ across $N=10^4\!\to\!10^6$ (touched buckets $u$: $52.2\!\to\!78.2$), KZG latency grows only $1.28\times$ ($484.5\!\to\!617.9$\,ms; \textsc{VD-Light}: $375.7\!\to\!524.1$\,ms) while peak RSS scales from $161.7$ to $612.5$\,MiB. Sweeping $K$ by $64\times$ at fixed $N=20\text{k}$ (Figure~\ref{fig:pmv_stress}(b)) raises \texttt{Root Open} by $37.3\times$ ($33.9\!\to\!1{,}264.9$\,ms), whereas \texttt{Slot Open} stays flat ($18.5$--$21.7$\,ms), confirming $O(uK + |\Delta|B)$.
+
+Figure~\ref{fig:pmv_stress}(c) reports the post-delete live-group $\mathsf{MAX}$ fallback \emph{cost benchmark} ($N=50\text{k}$, 32 deletes, outside Layer~(i)). When no deletion hits a group maximum ($0\%$), the zero-re-prove path takes $264.7$\,ms; hitting $10\%$, $50\%$, or $100\%$ of maxima reopens $3$, $16$, or $32$ groups ($827$, $3{,}313$, and $6{,}272$\,ms total; verify $52$--$554$\,ms).
+
+\FloatBarrier

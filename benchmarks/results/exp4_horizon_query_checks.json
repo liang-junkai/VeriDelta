@@ -1,0 +1,1202 @@
+[
+  {
+    "rep": 0,
+    "wave": 1,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-01",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 1,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-02",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 1,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-03",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 1,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-04",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 1,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-11",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 1,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-12",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 1,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-13",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 1,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-14",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 2,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-03",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 2,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-04",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 2,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-05",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 2,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-06",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 2,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-13",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 2,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-14",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 2,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-15",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 2,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-16",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 3,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-01",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 3,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-02",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 3,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-03",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 3,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-04",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 3,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-11",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 3,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-12",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 3,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-13",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 3,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-14",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 4,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-03",
+    "di_cache_hit": true,
+    "ec_cache_hit": false,
+    "timing_mode": "dedicated_incremental_delta",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 4,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-04",
+    "di_cache_hit": true,
+    "ec_cache_hit": false,
+    "timing_mode": "dedicated_incremental_delta",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 4,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-05",
+    "di_cache_hit": true,
+    "ec_cache_hit": false,
+    "timing_mode": "dedicated_incremental_delta",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 4,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-06",
+    "di_cache_hit": true,
+    "ec_cache_hit": false,
+    "timing_mode": "dedicated_incremental_delta",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 4,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-13",
+    "di_cache_hit": true,
+    "ec_cache_hit": false,
+    "timing_mode": "dedicated_incremental_delta",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 4,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-14",
+    "di_cache_hit": true,
+    "ec_cache_hit": false,
+    "timing_mode": "dedicated_incremental_delta",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 4,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-15",
+    "di_cache_hit": true,
+    "ec_cache_hit": false,
+    "timing_mode": "dedicated_incremental_delta",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 4,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-16",
+    "di_cache_hit": true,
+    "ec_cache_hit": false,
+    "timing_mode": "dedicated_incremental_delta",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 5,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-05",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 5,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-06",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 5,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-07",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 5,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-08",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 5,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-13",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 5,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-14",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 5,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-15",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 0,
+    "wave": 5,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-16",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 1,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-01",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 1,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-02",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 1,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-03",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 1,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-04",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 1,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-11",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 1,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-12",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 1,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-13",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 1,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-14",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 2,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-03",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 2,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-04",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 2,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-05",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 2,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-06",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 2,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-13",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 2,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-14",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 2,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-15",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 2,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-16",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 3,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-01",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 3,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-02",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 3,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-03",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 3,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-04",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 3,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-11",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 3,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-12",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 3,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-13",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 3,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-14",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 4,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-03",
+    "di_cache_hit": true,
+    "ec_cache_hit": false,
+    "timing_mode": "dedicated_incremental_delta",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 4,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-04",
+    "di_cache_hit": true,
+    "ec_cache_hit": false,
+    "timing_mode": "dedicated_incremental_delta",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 4,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-05",
+    "di_cache_hit": true,
+    "ec_cache_hit": false,
+    "timing_mode": "dedicated_incremental_delta",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 4,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-06",
+    "di_cache_hit": true,
+    "ec_cache_hit": false,
+    "timing_mode": "dedicated_incremental_delta",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 4,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-13",
+    "di_cache_hit": true,
+    "ec_cache_hit": false,
+    "timing_mode": "dedicated_incremental_delta",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 4,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-14",
+    "di_cache_hit": true,
+    "ec_cache_hit": false,
+    "timing_mode": "dedicated_incremental_delta",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 4,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-15",
+    "di_cache_hit": true,
+    "ec_cache_hit": false,
+    "timing_mode": "dedicated_incremental_delta",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 4,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-16",
+    "di_cache_hit": true,
+    "ec_cache_hit": false,
+    "timing_mode": "dedicated_incremental_delta",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 5,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-05",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 5,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-06",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 5,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-07",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 5,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-08",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 5,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-13",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 5,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-14",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 5,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-15",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 1,
+    "wave": 5,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-16",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 1,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-01",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 1,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-02",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 1,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-03",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 1,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-04",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 1,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-11",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 1,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-12",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 1,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-13",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 1,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-14",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 2,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-03",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 2,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-04",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 2,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-05",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 2,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-06",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 2,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-13",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 2,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-14",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 2,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-15",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 2,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-16",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 3,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-01",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 3,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-02",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 3,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-03",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 3,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-04",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 3,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-11",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 3,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-12",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 3,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-13",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 3,
+    "snapshot_id": "snap_0",
+    "query_id": "BI-14",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 4,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-03",
+    "di_cache_hit": true,
+    "ec_cache_hit": false,
+    "timing_mode": "dedicated_incremental_delta",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 4,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-04",
+    "di_cache_hit": true,
+    "ec_cache_hit": false,
+    "timing_mode": "dedicated_incremental_delta",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 4,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-05",
+    "di_cache_hit": true,
+    "ec_cache_hit": false,
+    "timing_mode": "dedicated_incremental_delta",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 4,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-06",
+    "di_cache_hit": true,
+    "ec_cache_hit": false,
+    "timing_mode": "dedicated_incremental_delta",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 4,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-13",
+    "di_cache_hit": true,
+    "ec_cache_hit": false,
+    "timing_mode": "dedicated_incremental_delta",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 4,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-14",
+    "di_cache_hit": true,
+    "ec_cache_hit": false,
+    "timing_mode": "dedicated_incremental_delta",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 4,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-15",
+    "di_cache_hit": true,
+    "ec_cache_hit": false,
+    "timing_mode": "dedicated_incremental_delta",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 4,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-16",
+    "di_cache_hit": true,
+    "ec_cache_hit": false,
+    "timing_mode": "dedicated_incremental_delta",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 5,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-05",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 5,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-06",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 5,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-07",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 5,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-08",
+    "di_cache_hit": false,
+    "ec_cache_hit": false,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 5,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-13",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 5,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-14",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 5,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-15",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  },
+  {
+    "rep": 2,
+    "wave": 5,
+    "snapshot_id": "snap_1",
+    "query_id": "BI-16",
+    "di_cache_hit": true,
+    "ec_cache_hit": true,
+    "timing_mode": "shared_exact_cache_miss",
+    "direct_sql_equiv_verified": true
+  }
+]

@@ -1,0 +1,64 @@
+\section{Proof-Aware Optimization and Reuse}
+\label{sec:optimizer}
+
+Sublinear update operators alone do not guarantee low latency on multi-way joins or overlapping dashboard batches. This section presents \sys's Pareto multi-state volatility-aware optimizer and its row-bound Proof-Materialized View (PMV) engine.
+
+\subsection{Calibrated Proof Cost Model}
+\label{sec:opt-cost}
+Classical System-R dynamic programming~\cite{selinger1979access} estimates join cost from table cardinalities and filter selectivities, and cost-based incremental optimizers such as Tempura~\cite{wang2020tempura} model time-varying relations under trusted CPU/I/O execution. Under dynamic verifiable execution, proving cost diverges sharply from plaintext IVM because three cryptographic charges alter an otherwise identical incremental plan decision: (1)~deduplicated KZG root-plus-bucket openings ($c_{\mathrm{open}} \cdot \frac{\log_2 N}{14}$ per active join key), (2)~composable 12-bit LogUp range and gap witnesses ($26.4\,c_{\mathrm{LU}}$ per surviving delta), and (3)~the per-sub-batch proof wrapper and reverse-FK fan-out verification costs that make joining volatile subtrees near the root dramatically cheaper than pushing them below static dimensions. \sys sets plaintext hash-scan cost $c_{\mathrm{plain}} = 0.00015$\,ms/row and calibrates six unit costs once on the target CPU (\texttt{core64}): homomorphic bucket update cost $c_{\mathrm{upd}}$, cached per-epoch root IFFT cost $c_{\mathrm{ifft}}$, deduplicated root-plus-bucket opening cost $c_{\mathrm{open}}$ per queried key, LogUp cost $c_{\mathrm{LU}}$ per limb (measured on a $4{,}096$-limb chunk), parallel commitment-bound 24-limb monotonic sort-merge proving rate $c_{\mathrm{SM}}^{\parallel}$ per row, and per-96-row sub-batch wrapper overhead $c_{\mathrm{fix}}$.
+
+For a binary join node combining left input $(\hat{N}_L, \Delta_L^\alpha)$ and right input $(\hat{N}_R, \Delta_R^\alpha)$, the optimizer scores two verifiable physical operators:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{\textsc{LookupDeltaJoin} ($\mathsf{LDJ}$):} Evaluates the incremental delta rule using the bucketed KZG gap directory:
+  \begin{equation}
+    \label{eq:cost-ldj}
+    \mathcal{C}_{\mathrm{LDJ}} = c_{\mathrm{fix}} + \Delta_L^\alpha \cdot \psi(\hat{N}_R) + \Delta_R^\alpha \cdot \psi(\hat{N}_L) + \kappa_{\times}(\Delta_L^\alpha, \Delta_R^\alpha),
+  \end{equation}
+  where $\psi(N) = c_{\mathrm{upd}} + c_{\mathrm{fix}}/B_{\Delta} + c_{\mathrm{open}} \cdot \frac{\log_2 N}{14} + 26.4\,c_{\mathrm{LU}}$ normalizes root depth against the $2^{14}$-bucket SRS, amortizes the wrapper across $B_{\Delta}=96$ deltas, and counts $24$ filter limbs plus expected $0.20 \times 12 = 2.4$ gap limbs per surviving delta. Cross-churn penalty $\kappa_{\times}(\Delta_L^\alpha, \Delta_R^\alpha) = 0.25\,c_{\mathrm{open}}(\Delta_L^\alpha + \Delta_R^\alpha)\cdot \mathbf{1}[\Delta_L^\alpha>0 \wedge \Delta_R^\alpha>0]$ discourages joining two volatile subtrees below the plan root.
+  \item \textbf{\textsc{BatchSortMergeJoin} ($\mathsf{SMJ}$):} Re-proves the join via parallel commitment-bound monotonic sort-merge and 24-limb LogUp checks:
+  \begin{equation}
+    \label{eq:cost-smj}
+    \mathcal{C}_{\mathrm{SMJ}} = c_{\mathrm{fix}} + (\hat{N}_L + \hat{N}_R)\, c_{\mathrm{SM}}^{\parallel}.
+  \end{equation}
+\end{itemize}
+
+Equating single-join incremental lookup cost (including amortized wrapper $c_{\mathrm{fix}}/B_{\Delta}$ and one cached epoch root IFFT $c_{\mathrm{ifft}}$) to parallel sort-merge proving cost under a symmetric update stream (where identical homomorphic fact-table update cost cancels from both sides) gives the analytical crossover threshold $\hat{\tau}^*(N, \alpha_p)$ (clamped to $[0.05\%, 95\%]$):
+\begin{equation}
+  \label{eq:tau-star}
+  \hat{\tau}^*(N, \alpha_p) \;=\; \frac{c_{\mathrm{SM}}^{\parallel} - c_{\mathrm{ifft}}/N}{c_{\mathrm{fix}}/B_{\Delta} + \alpha_p \!\left(c_{\mathrm{open}} \cdot \frac{\log_2 N}{14} + 26.4\,c_{\mathrm{LU}}\right)}.
+\end{equation}
+When $\rho = |\Delta|/N \le \hat{\tau}^*(N, \alpha_p)$, the crossover dispatcher invokes $\mathsf{LDJ}$; when $\rho > \hat{\tau}^*(N, \alpha_p)$, it invokes the $\mathsf{SMJ}$ \emph{cost proxy}. Because \texttt{BatchSortMergeProof} omits join-to-aggregate constraints (\S\ref{sec:overview}), deployments requiring full Layer~(i) verification restrict execution to $\mathsf{LDJ}$ (\texttt{allow\_smj=false}), treating Eq.~\eqref{eq:tau-star} as a batch-cost study.
+
+\begin{proposition}[Conservative Proxy Crossover]
+\label{prop:tau-bias}
+For linear full sort-merge rate $c_{\mathrm{SM}}^{\mathrm{full}} = c_{\mathrm{SM}}^{\parallel} + \delta_{\mathrm{join}}$ ($\delta_{\mathrm{join}} > 0$) with $c_{\mathrm{SM}}^{\parallel} > c_{\mathrm{ifft}}/N$, clamping Eq.~\eqref{eq:tau-star} to $[0.05\%, 95\%]$ gives $\hat{\tau}^*_{\mathrm{KZG}}(N,\alpha_p) \le \tau^*_{\mathrm{full}}(N,\alpha_p)$, with strict inequality when unclamped $\hat{\tau}^*_{\mathrm{KZG}} \in (0.05\%, 95\%)$.
+\end{proposition}
+\noindent This compares linear analytical models under symmetric fact updates rather than bounding empirical calibration error.
+
+\subsection{Heuristic Pareto Bitmask DP and Join Pushup}
+\label{sec:opt-dp}
+\sys runs a \emph{heuristic Pareto bitmask DP} (\texttt{optimizer.rs:\allowbreak 258--456}) over known TPC-H/SSB/chain edges (\texttt{has\_\allowbreak schema\_\allowbreak join\_\allowbreak edge}). For child states $(\hat{N}_L\!\ge\!1,\hat{\Delta}_L)$ and $(\hat{N}_R\!\ge\!1,\hat{\Delta}_R)$ (leaf depth $\max(16,N)$), it sets $\hat{N}=\max(1, 1.15\min(\hat{N}_L,\hat{N}_R))$ and
+$\hat{\Delta}=\max(\min(\hat{N},\, \hat{\Delta}_L m_L + \hat{\Delta}_R m_R),\, \allowbreak 0.5\hat{N}(f_L+f_R))$,
+where $m_i=\max(0.25,\hat{N}/\hat{N}_i)$ and $f_i=\min(1,\hat{\Delta}_i/\hat{N}_i)$. Each mask prunes coordinatewise-dominated $(\mathrm{cost},\hat{N},\hat{\Delta})$ plans ($10^{-12}$ tol.) and caps frontiers at $64$ entries (untriggered for $|V|\!\le\!5$). Because $f_i$ depends on $\hat{\Delta}_i/\hat{N}_i$, dominance is not extension-preserving (counterexample and conditional lemma in the companion report); empirically, DP matches exhaustive search on all 22 graphs (gap $\le 1.82\!\times\!10^{-12}$\,ms, \S\ref{sec:eval-flips}).
+
+To separate \emph{physical operator selection} from \emph{join-order reordering}, our evaluation compares \sys against both classical \texttt{PlainOpt} and a strong operator-aware ablation \texttt{Plain\allowbreak Order+\allowbreak Proof\allowbreak Ops} that keeps \texttt{PlainOpt}'s join tree fixed while optimally choosing $\{\mathsf{LDJ}, \mathsf{SMJ}\}$ at every node, plus \texttt{VD\allowbreak Order+\allowbreak LDJ\allowbreak Only}. In chain and snowflake schemas joining a selective, volatile fact table (e.g., \texttt{events\_a}\,$\bowtie$\,\texttt{events\_b}\,$\bowtie$\,\texttt{users}) with static dimensions, \texttt{PlainOpt} and \texttt{Plain\allowbreak Order+\allowbreak Proof\allowbreak Ops} often join the selective fact table early, propagating $\Delta_F$ through ancestor operators. \sys instead pushes volatile subtrees upward and isolates static dimension joins (e.g., $\texttt{mid} \bowtie \texttt{dim}$) into reusable subtrees. In strict star schemas where direct dimension-dimension edges are absent, churn pushup operates only along legal connected paths.
+
+\subsection{Joined Proof-Materialized Views and Reuse}
+\label{sec:opt-pmv}
+When a BI dashboard executes a batch $\mathcal{W} = \{Q_1, \dots, Q_m\}$ sharing a relational join core $J_c$ (here real verified 1-join $\texttt{lineitem} \bowtie \texttt{orders}$ and 2-join $\texttt{lineitem} \bowtie \texttt{orders} \bowtie \texttt{customer}$ cores) with nested range predicates $p_j$ and fixed-window day-offset roll-ups (1-, 30-, 90-, and 365-day bins), classical view selection~\cite{halevy2001answering,nash2010views} assumes trusted execution.
+
+\paragraph{Envelope Synthesis and Explicit-Liveness Incremental Updates.}
+For each join-core cluster $\mathcal{W}_c$, \sys constructs the minimal bounding envelope
+\begin{equation}
+  p_{\sup} = \Big[\min_{Q_j \in \mathcal{W}_c} \ell_{d,j},\; \max_{Q_j \in \mathcal{W}_c} u_{d,j}\Big] \times \Big[\min_{Q_j \in \mathcal{W}_c} \ell_{v,j},\; \max_{Q_j \in \mathcal{W}_c} u_{v,j}\Big],
+\end{equation}
+retaining an optional category equality when shared across $\mathcal{W}_c$. \sys executes and verifies the underlying 1- or 2-hop FK join against committed dimension directories, commits all surviving envelope rows in $4{,}096$-slot KZG chunks $\{C_{V_{\sup},c}\}$ with explicit liveness flags (\texttt{PmvSlot \{row, live: bool\}}, mapping deleted slots to $0 \in \F_r$ with zero sentinel collisions against negative values), and generates 24-limb envelope LogUp proofs (envelope filtering and join verification are included in build proving time; verification is timed separately). Incremental maintenance filters incoming deltas by $p_{\sup}$, runs the join core for joined PMVs, updates dirty chunks homomorphically (skipping \texttt{!live} tombstones on deletes to support repeated update-delete-reinsert cycles), and re-proves envelope range validity for surviving deltas.
+
+\paragraph{Row-Bound Subsumption and Communication Accounting.}
+For each downstream query $Q_j \in \mathcal{W}_c$, \sys proves $p_j \subseteq p_{\sup}$ via four non-negative gap witnesses bound to \texttt{subsumption\_\allowbreak logup.\allowbreak comm\_\allowbreak queries}, filters live rows, and computes exact \texttt{(COUNT, SUM)} day-offset window roll-ups. Critically, the verifier recomputes \texttt{compute\_\allowbreak pmv\_\allowbreak comms(pmv\_\allowbreak slots) == expected\_\allowbreak pmv\_\allowbreak comms} over the supplied view slots (rejecting row-deletion or out-of-predicate swap attacks even when slot count is unchanged), verifies subsumption and matched-row LogUp proofs, and checks the recomputed roll-up commitment (on \textsc{VD-Merkle}, warm query time covers local predicate filtering and roll-up while \texttt{pmv\_verify\_ms} recomputes the BLAKE3 view root). We report both \emph{proof-object bytes} and \emph{total transfer bytes} including one-time serialized PMV row transfer ($56$\,B per live row).
+
+\subsection{Prototype Implementation}
+\label{sec:impl}
+We implement \sys in Rust (\texttt{rustc 1.100.0-nightly}, locked via \texttt{engine/Cargo.lock}) using \texttt{arkworks} (v0.4) for BN254 KZG commitments and pairings, \texttt{blake3} for Fiat-Shamir transcripts, tuple digests, and Merkle paths, and \texttt{rayon} for multicore MSM and bucket-opening parallelism. The engine totals $12{,}015$ Rust LoC: six core modules (\texttt{commit.rs} $1{,}650$, \texttt{baselines.rs} $1{,}633$, \texttt{prover.rs} $1{,}603$, \texttt{lookup.rs} $1{,}005$, \texttt{pmv.rs} $808$, \texttt{optimizer.rs} $542$) plus types/schemas (\texttt{lib,types,tpch,zset.rs} $1{,}014$), runner \texttt{main.rs} ($2{,}968$), and \texttt{tests/soundness.rs} ($792$).
+
+Both backends expose canonical wire codecs (\texttt{baselines.rs:\allowbreak 956,971}; \texttt{prover.rs:\allowbreak 1203}) rejecting tampered bytes, plus a \texttt{ClientAuditor\allowbreak Checkpoint} holding $c$ fact commitments and five roots ($8 + 32(c+5)$\,B, $1{,}736$\,B at $c=49$). Seven suites run in $44.20$\,s (\texttt{cargo test --release}, 0 warnings), checking 17 attacks, rebuild equality vs.\ sort-merge, an 80-pair \texttt{BI-01}--\texttt{16} replay, wire round-trips, checkpoint restore, and 24-bit reverse-FK checks. Delta framing writes $8 + 64|\Delta|$\,B (\textsc{VD-Merkle}) or $8\lceil|\Delta|/96\rceil + 64|\Delta|$\,B (\textsc{VD-KZG}/\textsc{Light}), audited via \texttt{audit\_\allowbreak r6\_\allowbreak ledger.py}.

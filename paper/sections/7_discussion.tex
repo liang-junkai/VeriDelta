@@ -1,0 +1,17 @@
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+\paragraph{Churn, ZK, and Scaling.}
+Above $\hat{\tau}^*(N, \alpha_p)$, \sys switches to $\mathsf{SMJ}$ (\S\ref{sec:opt-cost}); unmodeled variance creates a small regret tail (\S\ref{sec:eval-phase}). \sys proves \emph{integrity}, not statistical ZK: untouched rows stay hidden, while verifiers observe bucket indices, $(k_i,k_{i+1})$, $\Delta_t$, \texttt{(COUNT,SUM)} triples, and live $V_{\sup}$ rows; witness blinding/folding (Nova~\cite{kothapalli2022nova}) is a separate layer. Root IFFTs cost $O(K\log K)$ and openings $O(uK)$ (\S\ref{sec:eval-stress}); $N=10^8$ motivates 3-level trees or FK23~\cite{feist2023fk}, with MPC ceremonies~\cite{kate2010kzg} and DRAM fault defenses~\cite{liang2025zkhammer} in deployment.
+
+\paragraph{\textsc{VD-Merkle} vs.\ \textsc{VD-KZG} and Scope.}
+At $N=10^6,\rho=0.10\%$, \textsc{VD-Merkle} is the CPU default ($0.1$--$7.0$\,ms prove, $206$--$213$\,ms C+P, $5.9\times$--$46.4\times$ faster than \textsc{VD-KZG}); \textsc{VD-Light} ($23.9$--$24.9$\,ms) beats it on \texttt{Q1}/\texttt{Q6}. \textsc{VD-KZG} saves multi-join non-$\Delta$ bundles/calldata ($1.19\times$--$3.14\times$ / $1.05\times$--$2.84\times$; total modeled EVM gas $1.09\times$--$1.79\times$ higher without FK23) and composes with outer SNARKs. We verify filters, 0--2-hop equi-joins ($1 \le \text{key},\text{fk} < 2^{24}$), \texttt{(COUNT, SUM, AVG)}, and window roll-ups; \texttt{Batch\allowbreak Sort\allowbreak Merge\allowbreak Proof}/\fullrep proxies omit join/aggregate circuits, and \texttt{Group\allowbreak Max\allowbreak Fallback\allowbreak Proof} lacks live-group digest binding. Full-row bindings, view provenance, theta-joins, subqueries, compaction, and multi-writer isolation remain future work.
+
+\paragraph{Operational Boundaries.}
+On \textsc{VD-Merkle}, CoW cloning ($3.43$--$6.20$\,ms) drops \texttt{FLIP-1}--\texttt{3} net gains from $1.55\times$--$1.82\times$ to $0.08\times$--$0.16\times$, favoring direct probing. Severe 1:N skew ($F_{\mathrm{rev}}\!\approx\!N$) pushes churn past $\hat{\tau}^*$. Low-overlap streams favor \textsc{Direct-Incr} ($47.25$\,s, $1.60$\,MiB) over \textsc{Joined-PMV} ($84.20$\,s, $4.71$\,MiB).
+
+\paragraph{Deployment Rules.}
+(1)~\emph{CPU-first:} \textsc{VD-Merkle} direct probing ($206$--$213$\,ms C+P at $10^6$).
+(2)~\emph{Plaintext-$\Delta$, no SNARK:} \textsc{VD-Light} (\texttt{Q1}/\texttt{Q6}: $23.9$--$24.9$\,ms; \texttt{Q3} wire: $109.1$ vs.\ $119.6$/$201.6$\,KiB).
+(3)~\emph{SNARK-composed multi-joins:} \textsc{VD-KZG} ($1.19\times$--$3.14\times$ smaller non-$\Delta$ bundles) with \texttt{allow\_smj=false} inside Layer~(i) ($\hat{\tau}^*$ signals batch-prover regimes).
+(4)~\emph{BI dashboards:} \textsc{Joined-PMV} over a current authenticated root ($m\!\ge\!2$ warm KZG, $m\!\ge\!8$ cold Merkle), \textsc{PersistentExactCache} for repeats, \textsc{Direct-Incr} for low overlap.

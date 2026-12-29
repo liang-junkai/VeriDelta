@@ -1,0 +1,38 @@
+\section{Threat Model and System Overview}
+\label{sec:overview}
+
+\subsection{Threat Model and Trust Boundaries}
+We consider an outsourced cloud analytics setting with two roles: a \emph{data owner / client auditor} (verifier) and an \emph{untrusted cloud database server} (prover). Initially, the data owner anchors the compact \texttt{Client\allowbreak Auditor\allowbreak Checkpoint} containing $c$ allocated base-table fact-chunk commitments plus 5 directory/aggregate roots ($C_S^{(0)}$, $C_{\mathrm{rev}}^{(0)}$, $C_{\mathrm{agg}}^{(0)}$), totaling $8 + 32(c+5)$\,B ($c=49 \implies 1{,}736$\,B at $N=10^5$, zero base rows). At each epoch $t \to t+1$, the server receives an authenticated Z-Set delta batch $\Delta_t$ committed as $C_{\Delta}$ and produces updated dimension and reverse-FK root anchors $(C_S^{(t+1)}, C_{\mathrm{rev}}^{(t+1)})$ accompanied by stateless transition proofs (\S\ref{sec:incremental-commit}) while advancing carried fact-table commitments over exact touched slots. Across chained epochs, \textsc{EXP 1b} tests in-process auditor drop+deserialization restore against a live server using only the serialized \texttt{Client\allowbreak Auditor\allowbreak Checkpoint} bytes (independently recomputing the starting digest); optional cumulative answer maps for display are tracked separately.
+
+\paragraph{Adversarial Capabilities and Verifier-Visible Data.}
+The server may deviate arbitrarily during state maintenance, query planning, execution, or proof generation. Threat vectors include: (1)~\emph{omission attacks}, dropping matching join tuples or referencing child rows during 1:N dimension updates; (2)~\emph{fabrication attacks}, injecting altered tuples not committed in $D_t$; (3)~\emph{rollback attacks}, answering over stale roots $D_{t'}$ ($t' < t$); (4)~\emph{sign-flip attacks}, inverting a deletion ($-1$) into an insertion ($+1$) during aggregate folding (even with synchronously recomputed commitments); (5)~\emph{subsumption and view-tampering attacks}, swapping or omitting materialized view rows or forging roll-up digests; and (6)~\emph{range, sort, and transition forgeries}, submitting dummy lookup limbs, modular-wraparound endpoints, unsorted permutations, or out-of-order key insertions. We assume the universal BN254 KZG SRS is generated via a standard trusted setup ceremony~\cite{kate2010kzg} and cryptographic hashes behave as random oracles for Fiat-Shamir non-interactivity~\cite{fiat1986prove}.
+
+In our integrity model (distinct from statistical zero-knowledge), the verifier inspects: (a)~the committed delta stream $\Delta_t$ bound to $C_{\Delta}$, (b)~accessed bucket indices and adjacent key boundaries $(k_i, k_{i+1})$ plus matched dimension row preimages for active deltas, (c)~updated \texttt{(COUNT, SUM)} aggregate delta triples, and (d)~when executing a snapshot dashboard from a PMV, the live materialized view rows $V_{\sup}$ bound to $\{C_{V_{\sup},c}\}$. Untouched base tuples remain behind commitments. Verifier runtime scales linearly with the delta batch plus any verified reverse-FK fan-out rows $F_{\mathrm{rev}}$ ($O(|\Delta| + F_{\mathrm{rev}})$ hashing and opening checks, e.g., $40$ \texttt{orders} updates expand to $126$ Hop-1 rows in \texttt{Q3} rep~0 \texttt{EP2}, plus $O(1)$ batched pairing checks per opening set) rather than $O(N)$ base-table size, or $O(|V_{\sup}|)$ when auditing a supplied PMV snapshot.
+
+\paragraph{Three-Layer Verification Scope.}
+To keep formal guarantees aligned with the Rust verifier, we separate three layers:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \emph{Verifier-enforced relations:} Stateless $C_S^{(t)}\!\to\!C_S^{(t+1)}$ and $C_{\mathrm{rev}}^{(t)}\!\to\!C_{\mathrm{rev}}^{(t+1)}$ transitions, delta binding, 4-pairing KZG (or BLAKE3 path) openings, tuple digests, 24-bit reverse-FK chains, strict gap inequalities, optional LogUp proofs, endpoint-bound \texttt{Monotonic\allowbreak Sort\allowbreak Proof}, PMV root equality (\texttt{compute\_\allowbreak pmv\_\allowbreak comms}), subsumption, \texttt{rollup\_\allowbreak divisor}, and recomputed \texttt{(COUNT, SUM)} commitments. (\emph{Cost-proxy boundary:} \texttt{Batch\allowbreak Sort\allowbreak Merge\allowbreak Proof}, \fullrep, and \incrcmp omit join/row-to-aggregate proofs; \texttt{Group\allowbreak Max\allowbreak Fallback\allowbreak Proof} lacks live-group row-digest binding.)
+  \item \emph{Authenticated inputs:} Initial \texttt{Client\allowbreak Auditor\allowbreak Checkpoint} roots and epoch $C_{\Delta}$ anchored by the owner (or chained via Layer~(i)).
+  \item \emph{Outer-circuit extensions:} View-to-base join provenance, live-$\mathsf{MAX}$ digest binding, $\F_r$-native SNARK wrapping, statistical ZK blinding, and oblivious access (\S\ref{sec:discussion}).
+\end{enumerate}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.99\textwidth]{figures/fig2_architecture}
+  \caption{System architecture of \sys separating the untrusted cloud prover (left) from the stateless client verifier (right). The server maintains Merkle or bucketed-KZG gap and reverse-FK directories, optimizes churn-aware plans, and emits delta ($\pi_{\Delta}$) or view ($\pi_{\mathrm{PMV}}$) proofs verified against compact $O(c)$ client commitment roots.}
+  \Description{System architecture diagram showing trusted owner inputs, cloud server modules (Proof-Aware Optimizer, Bucketed KZG and Reverse-FK Directories, PMV Synthesizer, Z-Set Delta Prover), proof and optional PMV row transfer, and stateless client verification state.}
+  \label{fig:architecture}
+\end{figure*}
+
+\subsection{Architecture Overview}
+As shown in Figure~\ref{fig:architecture}, \sys comprises four server-side modules coupled to a stateless client verifier:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Dual-Backend Gap and Reverse-FK Directories (\S\ref{sec:incremental-commit}).} Unique-PK tables use chunked BLAKE3 sorted-gap directories (\textsc{VD-Merkle}) or KZG buckets (\textsc{VD-KZG}, $B=64$, triples $(k_i,k_{i+1},h_i)$) under $C_S^{(t)}$, paired with composite-key $(k_{\mathrm{fk}} \ll 24) \mid k_{\mathrm{pk}}$ reverse-FK directories and stateless \texttt{TableTransitionProof}s.
+  \item \textbf{Z-Set Delta and Bilateral Prover (\S\ref{sec:incremental-ops}).} Evaluates 0--2-hop equi-joins under fact-side and bilateral updates ($\Delta R, \Delta S, \Delta U$) using reverse-FK fan-outs and algebraic cross-terms on \textsc{VD-Merkle} or \textsc{VD-KZG} (with optional LogUp; \textsc{VD-Light} omits delta LogUp when $\Delta_t$ is inspected).
+  \item \textbf{Pareto Proof-Aware Optimizer (\S\ref{sec:opt-cost}).} Heuristic bitmask DP over connected equijoin graphs pushes churn upward (with $\mathsf{LDJ}$-only Layer~(i) mode and $\mathsf{SMJ}$ proxy crossover $\hat{\tau}^*$).
+  \item \textbf{PMV Synthesizer (\S\ref{sec:opt-pmv}).} Clusters dashboard queries by shared join core, maintains liveness-flagged multi-chunk views, and verifies row-to-root bindings, subsumption, and fixed-window roll-ups.
+\end{enumerate}
+
+\paragraph{Walkthrough on $L \bowtie O \bowtie C$.}
+On a mixed batch $\Delta_t=(\Delta L,\Delta O)$ serving $\{Q_a,Q_b\}$, the server updates dirty fact chunks homomorphically and advances $C_O^{(t)}\!\to\!C_O^{(t+1)}$ and $C_{\mathrm{rev},L\to O}^{(t)}\!\to\!C_{\mathrm{rev},L\to O}^{(t+1)}$ via stateless \texttt{TableTransitionProof}s. The Pareto DP picks $\Delta L \bowtie (O_{t+1} \bowtie C_t)$ under $\rho\le\hat{\tau}^*$, checking matches and strict gaps $k_i<q<k_{i+1}$ while expanding $\Delta O$ via pre-state $C_{\mathrm{rev},L\to O}^{(t)}$. Overlapping queries verify subsumption against shared $V_{\sup}$; single-pass queries emit $\pi_\Delta$ directly.

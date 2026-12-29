@@ -1,0 +1,41 @@
+# Build artifacts
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.lof
+*.lot
+*.nav
+*.snm
+*.vrb
+_vldb_template_stage/
+
+# Rust build output
+engine/target/
+**/target/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Secrets / credentials (NEVER commit)
+.overleaf_token
+*.pem
+*.key
+.env
+
+# Local iteration logs, drafts, and scratch artifacts (kept offline only)
+paper.yml
+revision.md
+revisions/
+paper/internal/
+paper/push-to-overleaf.sh
+paper/preview_pages/
+benchmarks/results/archive_*/
+benchmarks/results/slurm-*
+*.tmp

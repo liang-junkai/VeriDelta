@@ -1,0 +1,70 @@
+\section{Background and Problem Formulation}
+\label{sec:background}
+
+We summarize the algebraic, relational, and cryptographic primitives used by \sys, and state the formal correctness and security properties required of a dynamic verifiable database. Table~\ref{tab:notation} collects our core symbols.
+
+\begin{table}[t]
+  \caption{Core notation used throughout the paper.}
+  \label{tab:notation}
+  \footnotesize
+  \setlength{\tabcolsep}{2.5pt}
+  \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}ll@{}}
+    \toprule
+    Symbol & Definition \\
+    \midrule
+    $R, S, D_t$; $N, B, K$ & Tables, snapshot $t$; rows, bucket cap., root domain \\
+    $T_{\mathrm{dir}}, B_{\Delta}$; $\Delta R, \Delta S$ & Dirty buckets ($\le 2|\Delta S|$), chunk ($96$); Z-Set deltas \\
+    $\rho, \tau^*, \hat{\tau}^*$ & Update ratio $|\Delta|/N$; true and modeled crossover \\
+    $\F_r, \G_1, \G_2$ & BN254 scalar field and pairing source groups \\
+    $C_S^{(t)}, C_{S,b}^{(t)}; C_T, C_{\Delta}$ & Root, bucket, 12-bit range table, and delta comms \\
+    $k_i, k_{i+1}; p_{\sup}, V_{\sup}$ & Sorted gap bounds; PMV envelope and view \\
+    $\alpha_p; \psi(N), \kappa_{\times}$ & Selectivity; probe cost and cross-churn penalty \\
+    $c_{\mathrm{upd}}, c_{\mathrm{open}}, c_{\mathrm{LU}}$ & Update, open, LogUp limb unit costs (ms) \\
+    $c_{\mathrm{SM}}^{\parallel}, c_{\mathrm{ifft}}, c_{\mathrm{fix}}$ & Sort-merge, root IFFT, wrapper costs (ms) \\
+    \bottomrule
+  \end{tabular*}
+\end{table}
+
+\subsection{Signed Z-Sets and Incremental View Maintenance}
+Following DBSP~\cite{budiu2023dbsp} and factorized IVM~\cite{nikolic2018fivm}, a relation $R$ is represented as a finitely supported function $R : \mathcal{T} \to \Z$ mapping each tuple $r \in \mathcal{T}$ to an integer multiplicity $R[r]$, forming an abelian group $(\mathcal{Z}, +, 0, -)$ under pointwise addition. A dynamic update batch $\Delta R$ encodes an insertion of $r$ as $(r, +1)$, a deletion as $(r, -1)$, and an in-place update from $r_{\mathrm{old}}$ to $r_{\mathrm{new}}$ as $\{(r_{\mathrm{old}}, -1), (r_{\mathrm{new}}, +1)\}$. Given snapshot $R_t$, the successor state is $R_{t+1} = R_t + \Delta R$.
+
+Linear relational operators (selection $\sigma_p$, projection $\pi$, and group-by $\mathsf{SUM}$ or $\mathsf{COUNT}$) distribute over Z-Set addition, so $\Delta(\sigma_p(R)) = \sigma_p(\Delta R)$. Bilinear equi-joins satisfy the exact delta rule~\cite{budiu2023dbsp}:
+\begin{equation}
+  \label{eq:zset-join}
+  \Delta(R \bowtie S) \;=\; (\Delta R \bowtie S_t) \;+\; (R_{t+1} \bowtie \Delta S).
+\end{equation}
+When deleting a non-extremum for $\mathsf{MIN}$ or $\mathsf{MAX}$, the aggregate stays unchanged, whereas deleting the unique current extremum requires retrieving the next extreme value from that group's live multiset.
+
+\subsection{Polynomial Commitments and Lookup Arguments}
+\paragraph{Kate-Zaverucha-Goldberg (KZG) Commitments.}
+Over a bilinear pairing group $(\G_1, \G_2, \G_T, e)$ of prime order $r$ (instantiated on BN254), a universal structured reference string (SRS) encodes powers of a secret trapdoor $\tau \in \F_r$ as $\{[\tau^i]_1\}_{i=0}^D$ and $\{[1]_2, [\tau]_2, [\tau^{\mathrm{shift}}]_2\}$~\cite{kate2010kzg}, where $D = 2|H|$ and $\mathrm{shift} = D - (|H| - 1) = |H| + 1$. For a multiplicative evaluation domain $H = \{\omega^0, \dots, \omega^{n-1}\} \subset \F_r$, precomputing Lagrange basis points $\{[L_i(\tau)]_1\}_{i=0}^{n-1}$ allows committing to a vector $\mathbf{v} \in \F_r^n$ via $C = \sum_{i=0}^{n-1} v_i [L_i(\tau)]_1$. By linearity, changing a sparse index set $U \subseteq \{0,\dots,n-1\}$ updates $C$ homomorphically in $O(|U|)$ group operations:
+\begin{equation}
+  \label{eq:kzg-update}
+  C' \;=\; C \;+\; \sum_{i \in U} (v'_i - v_i) [L_i(\tau)]_1.
+\end{equation}
+Opening a polynomial $f$ at $z \in \F_r$ yields $y = f(z)$ and witness $\pi = [(f(\tau)-y)/(\tau-z)]_1$, checked via $e(C - [y]_1, [1]_2) = e(\pi, [\tau]_2 - [z]_2)$. Multiple openings at the same point $z$ batch with random challenge $\eta$ into two pairings. Multiple openings at \emph{arbitrary} points $\{(C_j, z_j, y_j, \pi_j)\}$ likewise batch into two pairings via $e(\sum_j \eta^j (C_j - [y_j]_1 + z_j \pi_j), [1]_2) = e(\sum_j \eta^j \pi_j, [\tau]_2)$ after absorbing all tuples into the Fiat-Shamir transcript~\cite{fiat1986prove}.
+
+\paragraph{Logarithmic-Derivative Lookups (LogUp).}
+Given a query vector $Q = (q_j)_{j=1}^{m}$ and committed table values $T = (t_i)_{i=1}^{s}$ with prover-supplied multiplicities $M = (m_i)_{i=1}^{s}$, LogUp~\cite{habock2022logup} reduces multiset inclusion $Q \subseteq T$ to a rational sum identity at a random challenge $\gamma \in \F_r$:
+\begin{equation}
+  \label{eq:logup}
+  \sum_{j=1}^{m} \frac{1}{\gamma + q_j} \;=\; \sum_{i=1}^{s} \frac{m_i}{\gamma + t_i}.
+\end{equation}
+Over a fixed public domain $H$ of size $s = 4{,}096$ ($m \le s$ per chunk), the prover commits to inverse vectors satisfying $v_q(\omega^j)(\gamma + q_j) = s_q(\omega^j)$ and $v_t(\omega^i)(\gamma + t_i) = m_i s_t(\omega^i)$, commits to degree-shifted polynomials $v^{\mathrm{shift}}(X) = X^{\mathrm{shift}} v(X)$, opens and absorbs the constant terms $(v_q(0), v_t(0))$ \emph{before} squeezing the evaluation point $z$, and proves both vanishing quotients at $z$. The verifier checks $\sum_{\omega \in H} v(\omega) = |H|\cdot v(0)$ via batched openings at $0$ (two pairings), enforces $\deg(v) \le |H|-1$ directly via the batched bilinear pairing
+\begin{equation}
+  \label{eq:deg-shift}
+  e\!\left(C_{\mathrm{shift},q} + \zeta C_{\mathrm{shift},t},\, [1]_2\right)
+  \;=\;
+  e\!\left(C_{v_q} + \zeta C_{v_t},\, [\tau^{\mathrm{shift}}]_2\right),
+\end{equation}
+and checks all seven $z$-point openings in two pairings. For 64-bit unsigned SQL range checks $x \ge 0$, decomposing $x = \sum_{\ell=0}^{5} d_\ell 2^{12\ell}$ lets LogUp certify all six limbs $d_\ell \in [0, 2^{12})$ against one public commitment $C_T$ covering $[0, 4095]$.
+
+\subsection{Dynamic Verifiable Query Problem}
+\begin{definition}[Dynamic Verifiable SQL Query]
+A dynamic verifiable database scheme comprises five algorithms: $\mathsf{Setup}$, $\mathsf{Commit}$, $\mathsf{Update}$, $\mathsf{Prove}$, and $\mathsf{Verify}$. Given initial snapshot $D_0$, $\mathsf{Commit}$ publishes a succinct digest $C^{(0)}$. On an authenticated update batch $\Delta_t$ committed as $C_{\Delta}$, $\mathsf{Update}$ outputs $C^{(t+1)}$ for $D_{t+1} = D_t + \Delta_t$. For a SQL query $Q$ with previous verified output commitment $C_{\mathrm{agg}}^{(t)}$, $\mathsf{Prove}$ returns delta answer commitment $C_{\Delta\mathrm{agg}}$, updated commitment $C_{\mathrm{agg}}^{(t+1)}$, and proof $\pi_\Delta$. The scheme targets succinct integrity verification (distinct from statistical zero-knowledge):
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Completeness:} Honest execution on valid $(D_t, \Delta_t, Q)$ produces proofs accepted by $\mathsf{Verify}$ with probability $1$.
+  \item \textbf{Computational Soundness:} No PPT adversary can forge an accepting proof for an incorrect $C_{\Delta\mathrm{agg}}$, an omitted matching tuple, a stale root $C^{(t')}$ ($t' \neq t$), a forged range-table commitment $C'_T \neq C_T$, or a predicate violating the declared SQL semantics, except with negligible probability $\mathsf{negl}(\lambda)$.
+  \item \textbf{Integrity vs.\ Privacy Boundary:} \sys guarantees non-hiding integrity rather than zero-knowledge: untouched base rows stay hidden behind KZG commitments and hashed digests, while the verifier sees touched buckets, accessed key bounds $(k_i, k_{i+1})$, $\Delta_t$, and \textup{\texttt{(COUNT, SUM)}} triples (\S\ref{sec:overview}, \S\ref{sec:discussion}).
+\end{itemize}
+\end{definition}

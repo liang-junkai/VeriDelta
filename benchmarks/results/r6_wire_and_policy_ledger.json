@@ -1,0 +1,323 @@
+{
+  "exp1a_wire_ledger": {
+    "total_rows": 1770,
+    "sql_equiv_verified": 1770,
+    "verified_ok": 1770,
+    "rebuild_performed": 1416,
+    "rebuild_not_applicable_fresh_build": 354,
+    "wire_roundtrip_performed": 1062,
+    "wire_roundtrip_not_applicable_cost_proxy": 708,
+    "byte_exact_framing_mismatches_all_1770": 0,
+    "per_method_schema_ledger": {
+      "Full-Reprove": {
+        "n_rows": 354,
+        "wire_roundtrip_mode": [
+          "not_applicable_cost_proxy"
+        ],
+        "wire_roundtrip_verified": 0,
+        "rebuild_check_mode": [
+          "not_applicable_fresh_build"
+        ],
+        "state_rebuild_verified": 0,
+        "public_or_cached_inputs": "SRS / public table params (no persisted client state)",
+        "encoded_fields": "partial compressed-sum estimate (sort + predicate + 1 agg comm; no join/row-to-agg proof)",
+        "delta_framing": "no_separate_delta_vec (0 B; total_wire_bytes == proof_only_bytes)",
+        "result_data": "summary AggTriple only (no row-level delta vector)",
+        "post_decode_checks": "in-memory conjunction check only; buffer decode inapplicable",
+        "timing_note": "fresh O(N) build + prove_ms proxy"
+      },
+      "IncrCommit-FullProve": {
+        "n_rows": 354,
+        "wire_roundtrip_mode": [
+          "not_applicable_cost_proxy"
+        ],
+        "wire_roundtrip_verified": 0,
+        "rebuild_check_mode": [
+          "performed"
+        ],
+        "state_rebuild_verified": 354,
+        "public_or_cached_inputs": "carried ChunkedTableState commitments + SRS",
+        "encoded_fields": "partial compressed-sum estimate (sort + predicate + 1 agg comm; no join/row-to-agg proof)",
+        "delta_framing": "no_separate_delta_vec (0 B; total_wire_bytes == proof_only_bytes)",
+        "result_data": "summary AggTriple only (no row-level delta vector)",
+        "post_decode_checks": "in-memory conjunction check + carried-state rebuild check; buffer decode inapplicable",
+        "timing_note": "outer timer encloses clone/rebuild + full prove_ms proxy"
+      },
+      "Merkle-Gap-IVM": {
+        "n_rows": 354,
+        "wire_roundtrip_mode": [
+          "performed"
+        ],
+        "wire_roundtrip_verified": 354,
+        "rebuild_check_mode": [
+          "performed"
+        ],
+        "state_rebuild_verified": 354,
+        "public_or_cached_inputs": "pre/post BLAKE3 fact & dim roots + C_agg^(t)",
+        "encoded_fields": "MerkleGapProofBundle (root eq., gap/match paths, agg_triples)",
+        "delta_framing": "1 Vec<ZDelta> (8 + 64*|Delta| B)",
+        "result_data": "AggTriple + signed ZDelta vector",
+        "post_decode_checks": "canonical deserialization + Merkle path/root eq. + SQL equiv. (baselines.rs:956,971; prover.rs:1203)",
+        "timing_note": "prove_ms includes canonical serialization"
+      },
+      "VeriDelta": {
+        "n_rows": 354,
+        "wire_roundtrip_mode": [
+          "performed"
+        ],
+        "wire_roundtrip_verified": 354,
+        "rebuild_check_mode": [
+          "performed"
+        ],
+        "state_rebuild_verified": 354,
+        "public_or_cached_inputs": "SRS + pre/post KZG chunk/dir roots + fixed 12-bit C_T + C_agg^(t)",
+        "encoded_fields": "VeriDeltaProof chunks (openings, gap/match witnesses, optional LogUp, agg_triples)",
+        "delta_framing": "ceil(|Delta|/96) Vec<ZDelta> sub-batches (8*ceil(|Delta|/96) + 64*|Delta| B)",
+        "result_data": "AggTriple + signed ZDelta sub-batches",
+        "post_decode_checks": "canonical deserialization + 4-pair batched KZG open + LogUp shift/sumcheck + SQL equiv. (prover.rs:379-408)",
+        "timing_note": "prove_ms stops pre-serialization; C+P is component sum"
+      },
+      "VeriDelta-Light": {
+        "n_rows": 354,
+        "wire_roundtrip_mode": [
+          "performed"
+        ],
+        "wire_roundtrip_verified": 354,
+        "rebuild_check_mode": [
+          "performed"
+        ],
+        "state_rebuild_verified": 354,
+        "public_or_cached_inputs": "SRS + pre/post KZG chunk/dir roots + C_agg^(t) (enable_logup=false)",
+        "encoded_fields": "VeriDeltaProof chunks (openings, gap/match witnesses, agg_triples; no delta LogUp)",
+        "delta_framing": "ceil(|Delta|/96) Vec<ZDelta> sub-batches (8*ceil(|Delta|/96) + 64*|Delta| B)",
+        "result_data": "AggTriple + signed ZDelta sub-batches",
+        "post_decode_checks": "canonical deserialization + 4-pair batched KZG open + direct-Delta audit + SQL equiv. (prover.rs:379-408)",
+        "timing_note": "prove_ms stops pre-serialization; C+P is component sum"
+      }
+    },
+    "delta_vec_bytes_1000_kzg_light": 64088,
+    "delta_vec_bytes_1000_merkle": 64008,
+    "delta_framing_note": "KZG/Light encode 11 sub-batch Vec<ZDelta> vectors (<=96 rows each); Merkle encodes 1 Vec<ZDelta> vector (80 B framing diff).",
+    "q3_10k_010_nonempty_is_gap_only": {
+      "ne": 1,
+      "of": 5,
+      "joined_delta_matches": 0,
+      "unmatched_fk_gaps": 1
+    },
+    "per_method_1m_010_q3": {
+      "Full-Reprove": {
+        "wire_roundtrip_mode": "not_applicable_cost_proxy",
+        "wire_roundtrip_verified_count": 0,
+        "mean_non_delta_bundle_bytes": 6972904,
+        "mean_total_wire_bytes": 6972904,
+        "mean_delta_vec_bytes": 0
+      },
+      "IncrCommit-FullProve": {
+        "wire_roundtrip_mode": "not_applicable_cost_proxy",
+        "wire_roundtrip_verified_count": 0,
+        "mean_non_delta_bundle_bytes": 6972904,
+        "mean_total_wire_bytes": 6972904,
+        "mean_delta_vec_bytes": 0
+      },
+      "Merkle-Gap-IVM": {
+        "wire_roundtrip_mode": "performed",
+        "wire_roundtrip_verified_count": 3,
+        "mean_non_delta_bundle_bytes": 142462.33333333334,
+        "mean_total_wire_bytes": 206470.33333333334,
+        "mean_delta_vec_bytes": 64008
+      },
+      "VeriDelta": {
+        "wire_roundtrip_mode": "performed",
+        "wire_roundtrip_verified_count": 3,
+        "mean_non_delta_bundle_bytes": 58413,
+        "mean_total_wire_bytes": 122501,
+        "mean_delta_vec_bytes": 64088
+      },
+      "VeriDelta-Light": {
+        "wire_roundtrip_mode": "performed",
+        "wire_roundtrip_verified_count": 3,
+        "mean_non_delta_bundle_bytes": 47677,
+        "mean_total_wire_bytes": 111765,
+        "mean_delta_vec_bytes": 64088
+      }
+    },
+    "wire_ratios_1m_010": {
+      "Q1": {
+        "vd_non_delta_kib": 22.97,
+        "mk_non_delta_kib": 1.1,
+        "non_delta_ratio_mk_over_vd": 0.048,
+        "vd_wire_kib": 85.56,
+        "mk_wire_kib": 63.61,
+        "wire_ratio_mk_over_vd": 0.743
+      },
+      "Q3": {
+        "vd_non_delta_kib": 57.04,
+        "mk_non_delta_kib": 139.12,
+        "non_delta_ratio_mk_over_vd": 2.439,
+        "vd_wire_kib": 119.63,
+        "mk_wire_kib": 201.63,
+        "wire_ratio_mk_over_vd": 1.685
+      },
+      "Q4": {
+        "vd_non_delta_kib": 21.0,
+        "mk_non_delta_kib": 25.03,
+        "non_delta_ratio_mk_over_vd": 1.192,
+        "vd_wire_kib": 83.58,
+        "mk_wire_kib": 87.53,
+        "wire_ratio_mk_over_vd": 1.047
+      },
+      "Q5": {
+        "vd_non_delta_kib": 66.52,
+        "mk_non_delta_kib": 169.35,
+        "non_delta_ratio_mk_over_vd": 2.546,
+        "vd_wire_kib": 129.1,
+        "mk_wire_kib": 231.85,
+        "wire_ratio_mk_over_vd": 1.796
+      },
+      "Q6": {
+        "vd_non_delta_kib": 13.74,
+        "mk_non_delta_kib": 0.57,
+        "non_delta_ratio_mk_over_vd": 0.042,
+        "vd_wire_kib": 76.33,
+        "mk_wire_kib": 63.08,
+        "wire_ratio_mk_over_vd": 0.826
+      },
+      "Q7": {
+        "vd_non_delta_kib": 34.34,
+        "mk_non_delta_kib": 67.9,
+        "non_delta_ratio_mk_over_vd": 1.977,
+        "vd_wire_kib": 96.92,
+        "mk_wire_kib": 130.4,
+        "wire_ratio_mk_over_vd": 1.345
+      },
+      "Q9": {
+        "vd_non_delta_kib": 389.21,
+        "mk_non_delta_kib": 1222.6,
+        "non_delta_ratio_mk_over_vd": 3.141,
+        "vd_wire_kib": 451.79,
+        "mk_wire_kib": 1285.11,
+        "wire_ratio_mk_over_vd": 2.844
+      },
+      "Q10": {
+        "vd_non_delta_kib": 16.48,
+        "mk_non_delta_kib": 10.6,
+        "non_delta_ratio_mk_over_vd": 0.643,
+        "vd_wire_kib": 79.06,
+        "mk_wire_kib": 73.11,
+        "wire_ratio_mk_over_vd": 0.925
+      },
+      "Q12": {
+        "vd_non_delta_kib": 38.45,
+        "mk_non_delta_kib": 80.38,
+        "non_delta_ratio_mk_over_vd": 2.091,
+        "vd_wire_kib": 101.03,
+        "mk_wire_kib": 142.89,
+        "wire_ratio_mk_over_vd": 1.414
+      },
+      "Q14": {
+        "vd_non_delta_kib": 16.26,
+        "mk_non_delta_kib": 10.3,
+        "non_delta_ratio_mk_over_vd": 0.633,
+        "vd_wire_kib": 78.85,
+        "mk_wire_kib": 72.8,
+        "wire_ratio_mk_over_vd": 0.923
+      }
+    }
+  },
+  "exp3_calibration_and_policy": {
+    "provenance_exp3_job": 2843824,
+    "provenance_exp3_calibration_job": 2843780,
+    "sensitivity_calibration_job": 2846092,
+    "thresholds": {
+      "N=50000,ap=0.05": {
+        "obs_selectivity": 0.04998,
+        "logged_and_r4_2843780_pct": 18.0033,
+        "r5_2846092_sensitivity_pct": 18.0274
+      },
+      "N=50000,ap=0.15": {
+        "obs_selectivity": 0.15052,
+        "logged_and_r4_2843780_pct": 12.4932,
+        "r5_2846092_sensitivity_pct": 12.3656
+      },
+      "N=50000,ap=0.50": {
+        "obs_selectivity": 0.50218,
+        "logged_and_r4_2843780_pct": 6.0339,
+        "r5_2846092_sensitivity_pct": 5.8925
+      },
+      "N=20000,ap=0.15": {
+        "obs_selectivity": 0.15155,
+        "logged_and_r4_2843780_pct": 12.8808,
+        "r5_2846092_sensitivity_pct": 12.7644
+      },
+      "N=80000,ap=0.25": {
+        "obs_selectivity": 0.24989,
+        "logged_and_r4_2843780_pct": 9.3881,
+        "r5_2846092_sensitivity_pct": 9.2302
+      }
+    },
+    "r4_logged_policy_replay": {
+      "faster_arm": 197,
+      "within_5pct": 202,
+      "oos_faster_arm": 41,
+      "oos_within_5pct": 42,
+      "smj_proxy_dispatches": 42,
+      "ldj_dispatches": 168,
+      "max_regret_pct": 20.51,
+      "mean_regret_pct": 0.54
+    },
+    "r5_offline_sensitivity_replay": {
+      "faster_arm": 200,
+      "within_5pct": 203,
+      "oos_faster_arm": 41,
+      "oos_within_5pct": 42,
+      "smj_proxy_dispatches": 45,
+      "ldj_dispatches": 165,
+      "max_regret_pct": 20.51,
+      "mean_regret_pct": 0.45
+    },
+    "choice_diffs_r4_vs_r5": 3,
+    "live_online_within_5pct": 198,
+    "live_online_oos_within_5pct": 41,
+    "live_online_max_regret_pct": 20.88,
+    "live_online_mean_regret_pct": 0.62
+  },
+  "exp4c_horizon_query_checks": {
+    "query_checks_total": 120,
+    "query_checks_verified": 120,
+    "w5_snap1_misses_verified": 6,
+    "w5_miss_query_ids": [
+      "BI-07",
+      "BI-08"
+    ],
+    "totals": {
+      "No-Reuse": {
+        "mean_prove_s": 132.28,
+        "mean_verify_s": 3.17,
+        "mean_proof_mib": 4.414,
+        "mean_view_transfer_mib": 0.0,
+        "mean_total_transfer_mib": 4.414
+      },
+      "Joined-PMV": {
+        "mean_prove_s": 84.2,
+        "mean_verify_s": 13.17,
+        "mean_proof_mib": 4.234,
+        "mean_view_transfer_mib": 0.478,
+        "mean_total_transfer_mib": 4.712
+      },
+      "PersistentExactCache": {
+        "mean_prove_s": 72.73,
+        "mean_verify_s": 1.72,
+        "mean_proof_mib": 2.428,
+        "mean_view_transfer_mib": 0.0,
+        "mean_total_transfer_mib": 2.428
+      },
+      "Direct-Incr": {
+        "mean_prove_s": 47.25,
+        "mean_verify_s": 1.3,
+        "mean_proof_mib": 1.596,
+        "mean_view_transfer_mib": 0.0,
+        "mean_total_transfer_mib": 1.596
+      }
+    }
+  }
+}

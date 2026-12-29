@@ -1,0 +1,86 @@
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+
+% Canonical Okabe-Ito light palette
+\definecolor{otblue}{HTML}{0072B2}
+\definecolor{otorange}{HTML}{D55E00}
+\definecolor{otteal}{HTML}{009E73}
+\definecolor{otpurple}{HTML}{CC79A7}
+\definecolor{otgray}{HTML}{6B7280}
+
+\tikzset{
+  mod/.style={
+    draw=otgray!85, rounded corners=3pt, fill=white, line width=0.8pt,
+    minimum height=1.18cm, align=center, font=\sffamily\small,
+    inner xsep=6pt, inner ysep=4.5pt
+  },
+  cmod/.style={mod, draw=otblue, fill=otblue!8},
+  pmod/.style={mod, draw=otteal, fill=otteal!8},
+  omod/.style={mod, draw=otorange, fill=otorange!8},
+  vmod/.style={mod, draw=otpurple, fill=otpurple!10},
+  arr/.style={-{Stealth[length=4.8pt,width=3.6pt]}, line width=0.85pt, draw=otgray!90},
+  lbl/.style={font=\sffamily\footnotesize, fill=white, inner sep=1.2pt, text=otgray!95},
+  zone/.style={rounded corners=5pt, dashed, line width=0.85pt, inner xsep=7pt, inner ysep=6.5pt}
+}
+
+\begin{document}
+\begin{tikzpicture}[font=\sffamily]
+
+  % --- Column 1 (x = 0.00, uniform text width = 2.10cm) ---
+  \node[mod, text width=2.10cm] (sql) at (0.00, 1.94)
+    {\textbf{SQL / BI}\\Workload $\mathcal{W}$};
+  \node[mod, text width=2.10cm] (delta) at (0.00, 0.00)
+    {\textbf{Updates}\\Z-Set $\Delta_t$};
+
+  % --- Column 2 (x = 3.58, uniform text width = 3.10cm) ---
+  \node[omod, text width=3.10cm] (opt) at (3.58, 1.94)
+    {\textbf{Proof-Aware Opt.}\\Churn pushup $\cdot$ DP\\$\rho \gtrless \hat{\tau}^*$ switch};
+  \node[cmod, text width=3.10cm] (dir) at (3.58, 0.00)
+    {\textbf{Dual Gap + RevFK}\\Merkle / KZG chunks\\Stateless $C_S\!\to\!C_S'$};
+
+  % --- Column 3 (x = 8.16, uniform text width = 3.22cm) ---
+  \node[vmod, text width=3.22cm] (pmv) at (8.16, 1.94)
+    {\textbf{PMV Synthesizer}\\Envelope $p_{\sup}$, core\\Subsumption $p_q \subseteq p_{\sup}$};
+  \node[pmod, text width=3.22cm] (prv) at (8.16, 0.00)
+    {\textbf{Z-Set Prover}\\Bilateral $\cdot$ Gap $(k_i,k_j)$\\{[KZG]} LogUp};
+
+  % --- Column 4 (x = 14.68, uniform text width = 4.68cm) ---
+  \node[mod, draw=otblue!90, fill=otblue!10, text width=4.68cm] (ver) at (14.68, 1.94)
+    {\textbf{Verifier Checks}\\
+     {\footnotesize [Merkle] path/root eq. $\cdot$ PMV fold}\\
+     {\footnotesize [KZG] pairing + LogUp $\cdot$ \textbf{\color{otteal}Acc}/\textbf{\color{otorange}Rej}}};
+
+  \node[mod, draw=otblue, fill=white, text width=4.68cm] (ckpt) at (14.68, 0.00)
+    {\textbf{Persistent Checkpoint}\\
+     {\footnotesize $O(c)$: $\{C_{F,j}\},\, C_S,\, C_{\mathrm{rev}},\, C_{\mathrm{agg}}$}\\
+     {\footnotesize $c$ fact comms + dir./agg.\ roots}};
+
+  % --- Background Zones ---
+  \begin{scope}[on background layer]
+    \node[zone, draw=otorange!75, fill=otorange!3, fit=(opt)(dir)(pmv)(prv),
+          label={[font=\sffamily\small\bfseries, text=otgray!90, anchor=south west, yshift=1.5pt]north west:{Untrusted Cloud Server (Prover)}}] (srv) {};
+    \node[zone, draw=otblue!75, fill=otblue!3, fit=(ver)(ckpt),
+          label={[font=\sffamily\small\bfseries, text=otblue, anchor=south, yshift=1.5pt]north:{Client / Auditor (Verifier)}}] (cli) {};
+  \end{scope}
+
+  % --- Strictly Horizontal & Vertical Internal Arrows + Clean Diagonal P* ---
+  \draw[arr] (sql.east) -- node[lbl, above, yshift=1.5pt]{SQL} (opt.west);
+  \draw[arr] (delta.east) -- node[lbl, below, yshift=-1.5pt]{$\Delta_t$} (dir.west);
+  \draw[arr] (opt.east) -- node[lbl, above, yshift=1.5pt]{cores} (pmv.west);
+  \draw[arr] (opt.south east) -- node[lbl, above, sloped, pos=0.48]{$P^*$} (prv.north west);
+  \draw[arr] (dir.east) -- node[lbl, below, yshift=-1.5pt]{open.} (prv.west);
+  \draw[arr, <->, draw=otpurple] (pmv.south) -- node[lbl, right, xshift=2pt]{$V_{\sup}$} (prv.north);
+
+  % --- Strictly Horizontal Parallel Wire Channel ---
+  \draw[arr, draw=otpurple] (pmv.east) -- node[lbl, above, yshift=2pt, align=center]{$\pi_{\mathrm{PMV}}$\\(+ opt.\ $V_{\sup}$)} (ver.west);
+  \draw[arr, draw=otteal] (prv.east) -- node[lbl, above, yshift=2pt, align=center]{$\pi_{\Delta}$\\($\Delta_t$, KZG/path)} (ckpt.west);
+
+  % --- Strictly Vertical Checkpoint <-> Verifier ---
+  \draw[arr, <->, draw=otblue] (ckpt.north) -- node[lbl, right, xshift=2pt]{state} (ver.south);
+
+  % --- Orthogonal Dashed Public Anchor Line ---
+  \draw[arr, dashed, draw=otblue] (dir.south) -- ++(0,-0.38) -| node[lbl, below, pos=0.25, yshift=-1pt]{Public roots $C_S, C_\Delta$ (anti-rollback)} (ckpt.south);
+
+\end{tikzpicture}
+\end{document}

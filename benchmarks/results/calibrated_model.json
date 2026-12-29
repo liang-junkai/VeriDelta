@@ -1,0 +1,11 @@
+{
+  "c_plain_row": 0.00015,
+  "c_msm_update": 0.028722078125,
+  "c_root_ifft": 1.96372,
+  "c_kzg_open": 3.901036859375,
+  "c_logup_elem": 0.025341254638671876,
+  "c_sort_merge_row": 0.19869882977294923,
+  "c_fixed_wrap": 81.71104799999999,
+  "bucket_size": 64.0,
+  "batch_cap": 96.0
+}

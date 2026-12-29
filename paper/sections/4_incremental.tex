@@ -1,0 +1,107 @@
+\section{Algebraic Incremental Maintenance}
+\label{sec:incremental}
+
+This section details how \sys commits dynamic tables, verifies stateless root transitions and 1:N reverse-FK fan-outs, processes 0--2-hop bilateral Z-Set deltas, and enforces commitment-bound sorting and post-delete extremum fallback proofs.
+
+\subsection{Two-Level KZG Gap Directory and Stateless Transitions}
+\label{sec:incremental-commit}
+A flat $N$-slot KZG commitment supports $O(|\Delta|)$ updates via Eq.~\eqref{eq:kzg-update}, yet refreshing precomputed opening proofs across $N$ slots costs $O(N\log N)$~\cite{eagen2022cq}. \sys decouples update locality from table cardinality using a two-level structure with bucket capacity $B$ (default $B=64$, $50\%$ initial fill factor).
+
+\paragraph{Sorted Next-Key Gap Encoding.}
+For a base table $S$ with strictly unique sorted primary keys $k_1 < k_2 < \dots < k_m$ (duplicates and reserved sentinels rejected at build time), \sys inserts sentinel bounds $k_0 = 0$ ($-\infty$) and $k_{m+1} = 2^{64}-1$ ($+\infty$). Each live slot stores $(k_i, k_{i+1}, h_i)$, where $h_i = H_{\mathrm{row}}(\mathrm{tuple}_i) \in \F_r$ is a domain-separated BLAKE3 digest over all seven row attributes masked to 253 bits. Non-empty slots evaluate to
+\begin{equation}
+  \label{eq:gap-enc}
+  e_i \;=\; H_{\mathrm{gap}}(k_i \,\|\, k_{i+1} \,\|\, h_i) \in \F_r,
+\end{equation}
+while empty/deleted slots evaluate to $0 \in \F_r$. Each bucket $b \in \{0, \dots, K-1\}$ commits to $C_{S,b}^{(t)} = \sum_{s=0}^{B-1} e_{b,s} [L_s(\tau_B)]_1$, and its digest $d_b = H_{\mathrm{blk}}(C_{S,b}^{(t)})$ populates the root Lagrange commitment $C_S^{(t)} = \sum_{b=0}^{K-1} d_b [L_b(\tau_K)]_1$.
+
+\paragraph{Stateless Verifiable Table Transition ($C_S^{(t)} \to C_S^{(t+1)}$).}
+Rather than trusting the server to assert $C_S^{(t+1)}$, \sys emits a \texttt{TableTransitionProof} covering the $T_{\mathrm{dir}} \le 2|\Delta S|$ touched buckets. Before mutating state, the prover records one pre-state KZG root-plus-slot opening against $C_S^{(t)}$ for each slot read or modified during the batch (first-touch snapshot). The stateless verifier holds only $(C_S^{(t)}, C_S^{(t+1)}, \Delta S)$ and: (1)~checks all unique pre-state root and slot openings against $C_S^{(t)}$ in four batched BN254 pairings, seeding a local slot map; (2)~replays each operation in batch order, enforcing $k_{\mathrm{prev}} < k < k_{\mathrm{next}}$ and an empty target slot for \texttt{INSERT} (inductively preserving strict global sortedness and uniqueness), matching $k$ for in-place \texttt{UPDATE}, and matching $k_{\mathrm{prev}}.\mathrm{next} = k$ plus digest equality $h_k = H_{\mathrm{row}}(d.\mathrm{row})$ for \texttt{DELETE} (zeroing the freed slot); and (3)~recomputes dirty bucket commitments and hashes via Eq.~\eqref{eq:kzg-update} to confirm the resulting root equals $C_S^{(t+1)}$.
+
+\paragraph{Opening Complexity Breakdown.}
+Per snapshot epoch, computing the monomial root polynomial via IFFT costs $O(K \log K)$ and is cached across sub-batches and queries. For a batch touching $u \le \min(K, |\Delta|)$ distinct buckets, synthetic division and MSM over the $K$-degree root polynomial costs $O(u \cdot K)$ in our non-amortized root opener (\S\ref{sec:eval-stress}), while intra-bucket openings cost $O(|\Delta| \cdot B)$ and homomorphic root/bucket updates cost $O(T_{\mathrm{dir}})$. Composing FK23~\cite{feist2023fk} can amortize all $K$ root openings offline when $K$ grows very large (\S\ref{sec:discussion}).
+
+\paragraph{Committed 1:N Reverse-FK Directory.}
+To handle dimension-side updates ($\Delta S$) referencing $d = \deg_R(s)$ child rows without scanning $R$, \sys maintains a companion \texttt{ReverseFkTable} storing each child row $r$ under composite key $c(r) = (r.\mathrm{fk} \ll 24) \mid r.\mathrm{pk}$ (strictly enforcing $1 \le r.\mathrm{pk}, r.\mathrm{fk} < 2^{24}$ by assertion at build and update time, supporting up to $16.7$M keys per table; larger domains widen the composite key or use a pair key). All children referencing parent key $p$ fall strictly inside $(p \ll 24,\; (p+1) \ll 24)$. To prove fan-out completeness, the prover opens an unbroken chain of $d+1$ consecutive sorted entries $(c_0, c_1, h_0), \dots, (c_d, c_{d+1}, h_d)$ along with the $d$ child tuples. The verifier validates all openings against $C_{\mathrm{rev}}^{(t)}$ in four pairings, checks $c_0 \le p \ll 24$, contiguous linking $c_j.\mathrm{next} = c_{j+1}.\mathrm{cur}$, digest binding $H_{\mathrm{row}}(r_j) = h_j$, and $c_{d+1} \ge (p+1) \ll 24$, certifying zero omitted child rows.
+
+\paragraph{\textsc{VD-Merkle} Counterpart.}
+\textsc{VD-Merkle} stores identical sentinel-bounded $(k_i,k_{i+1},h_i)$ triples in dynamically resized BLAKE3 chunks (\texttt{MerkleFactState}, \texttt{MerkleGapTable}), replacing pairings and MSMs with $O(|\Delta|\log N)$ hash-path bytes for minimal CPU latency under shared Z-Set and \texttt{AggTriple} rules (\S\ref{sec:eval-e2e}).
+
+\subsection{Incremental Operators, Bilateral Joins, and Sorting}
+\label{sec:incremental-ops}
+
+\paragraph{Predicate Filtering, Composable LogUp, and Light Mode.}
+Each delta batch $\Delta R$ is committed as $C_{\Delta} = \sum_i H_{\mathrm{zdelta}}(r_i, w_i)[L_i(\tau_{\Delta})]_1$ (96-row sub-batches fit within $4{,}096$ range-table slots). For every delta tuple matching predicate $p$, the verifier evaluates $p$ directly on the committed plaintext $\Delta R$ to check exact integer bounds and foreign-key gaps $k_i < q < k_{i+1}$. We expose two verifier-equivalent modes: \sys (\texttt{enable\_\allowbreak logup = true}) additionally attaches a 12-bit LogUp proof~\cite{habock2022logup} anchored to public $C_T$ with pairing-checked degree shifts (Eq.~\eqref{eq:deg-shift}) and Fiat-Shamir-absorbed $v(0)$ openings so range witnesses compose directly with outer polynomial circuits; \textsc{VeriDelta-Light} (\texttt{enable\_\allowbreak logup = false}) omits the redundant delta LogUp check under plaintext-$\Delta$ auditing, reducing proving latency and proof size without altering KZG-enforced soundness (\S\ref{sec:eval-e2e}).
+
+\paragraph{Exact Bilateral 3-Table Delta Identity.}
+For simultaneous updates across fact table $L$ and dimensions $(O, C)$ transitioning $t \to t+1$, \sys applies the exact telescoping identity (zero missing cross-terms, zero double counting):
+\begin{equation}
+  \label{eq:bilateral}
+  \begin{aligned}
+    \Delta(L \bowtie O \bowtie C) \;=\;& (\Delta L \bowtie O_{t+1} \bowtie C_{t+1}) \\
+    &+\; (L_t \bowtie \Delta O \bowtie C_{t+1}) \;+\; (L_t \bowtie O_t \bowtie \Delta C).
+  \end{aligned}
+\end{equation}
+This telescopes $(L_t+\Delta L)\bowtie(O_t+\Delta O)\bowtie(C_t+\Delta C)-L_t\bowtie O_t\bowtie C_t$ by peeling $\Delta L$ first and then expanding $L_t\bowtie\Delta(O\bowtie C)$ via Eq.~\eqref{eq:zset-join}, assigning multiplicity $+1$ to all seven non-empty delta cross-terms.
+First, the server advances the carried fact-table chunk commitments (\texttt{ChunkedTableState}) homomorphically over exact touched slots and advances $C_O^{(t)} \to C_O^{(t+1)}$ and $C_C^{(t)} \to C_C^{(t+1)}$ using stateless \texttt{TableTransitionProof}s. Next, $\Delta L$ probes updated $(O_{t+1}, C_{t+1})$ via KZG (or BLAKE3 Merkle) membership and gap openings (capturing all cross-terms involving $\Delta L$, including $\Delta L \bowtie \Delta O$ and $\Delta L \bowtie \Delta C$). Finally, $\Delta O$ and $\Delta C$ expand through pre-update reverse-FK roots $(C_{\mathrm{rev}, L\to O}^{(t)}, C_{\mathrm{rev}, O\to C}^{(t)})$ using verified fan-out chains, folding every expanded tuple through the same incremental prover while continuously chaining $C_{\mathrm{agg}}^{(t)} \to C_{\mathrm{agg}}^{(t+1)}$, and advancing both reverse-FK directories to $t+1$ via verified \texttt{TableTransitionProof}s (\texttt{apply\_child\_deltas\_verifiable}). In deployment, the client auditor re-derives both the reverse-FK delta stream \texttt{rev\_d} and the expanded fan-out delta commitments directly from authenticated $(\Delta L, \Delta O)$ and verified fan-out outputs ($O(\text{fan-out})$ client work).
+
+\paragraph{Multi-Aggregate $(\mathsf{COUNT}, \mathsf{SUM}, \mathsf{AVG})$ Folding and Extrema.}
+Every verified proof outputs \texttt{AggTriple} entries $(g, \Delta c_g, \Delta s_g)$ folded into deterministic Lagrange slots $(2g \bmod |H_A|)$ for $\mathsf{COUNT}$ and $(2g+1 \bmod |H_A|)$ for $\mathsf{SUM}$, enabling exact $\mathsf{COUNT}$, $\mathsf{SUM}$, and $\mathsf{AVG} = \mathsf{SUM}/\mathsf{COUNT}$ maintenance across chained epochs (with optional fixed-window day-offset grouping \texttt{day\_offset / rollup\_divisor} bound into the Fiat-Shamir transcript so direct incremental queries match windowed PMV roll-ups exactly). The verifier recomputes all triples from verified deltas and matched preimages, rejecting adaptive sign-flip or zeroed-value attacks even when commitments are recomputed.
+
+For non-monotonic $\mathsf{MIN}/\mathsf{MAX}$ aggregates under deletions, \sys maintains a per-group sorted multiset tracking exact value multiplicities. Deletions missing the final occurrence of the current extremum take the zero-re-prove fast path; deleting a unique maximum invokes a chunked value-sort fallback (\texttt{GroupMaxFallbackProof}) that removes deleted rows before sorting shifted target values $r.\mathrm{val} \in [0, 2^{24})$ across chunks and verifies cross-chunk monotonicity ($s_{c-1}^{\mathrm{last}} \le s_c^{\mathrm{first}}$). \emph{Scope note:} in the current prototype, \texttt{GroupMaxFallbackProof} serves as a fallback \emph{cost benchmark} only: it checks sortedness over prover-committed \texttt{val\_comms} without yet binding \texttt{val\_comms} to live-group row digests in $C_S^{(t+1)}$, and is therefore excluded from Theorem~\ref{thm:soundness} and Layer~(i) soundness.
+
+\paragraph{Boundary-Bound Sort-Merge.}
+When $\rho > \hat{\tau}^*$, \sys runs \texttt{Batch\allowbreak Sort\allowbreak Merge\allowbreak Proof}, combining predicate LogUp proofs (bound to $p$ and row count in Fiat-Shamir) with chunked \texttt{Monotonic\allowbreak Sort\allowbreak Proof}s ($m \le |H|/2 = 2{,}048$ keys per chunk) bound to input key commitments (\texttt{perm\_\allowbreak proof.\allowbreak comm\_\allowbreak in} $=$ \texttt{expected\_\allowbreak key\_\allowbreak comm}) and output \texttt{(COUNT, SUM)} commitments. Within each chunk, a Grand-Product permutation check and $\omega^{|H|/2}=-1$ LogUp difference proof enforce
+\begin{equation}
+  \label{eq:mono-sort}
+  \begin{aligned}
+    \mathrm{mask}_{m-1}(X)\bigl(s(\omega X) &- s(X) - Q(X) - 4096\,Q(-X)\bigr) \\
+    &= h_{\mathrm{mono}}(X)\,Z_H(X),
+  \end{aligned}
+\end{equation}
+while two additional KZG endpoint openings of $s(X)$ at $\omega^0$ and $\omega^{m-1}$ (folded into the same 2-pairing arbitrary-point batch) verify $0 \le s_{\mathrm{first}} \le s_{\mathrm{last}} < 2^{24}$. Because every adjacent difference satisfies $d_i \in [0, 2^{24})$, all sorted elements stay within $[0, 2^{35}) \ll r$, blocking modular-wraparound forgeries (e.g., $[r-5, 2]$) and enabling cross-chunk order verification $s_{c-1}^{\mathrm{last}} \le s_c^{\mathrm{first}}$.
+
+\begin{algorithm}[t]
+  \caption{\sys Incremental Query Proving Step}
+  \label{alg:inc-prove}
+  \footnotesize
+  \begin{algorithmic}[1]
+    \Require Query $Q$ ($m \in \{0,1,2\}$ joins, predicate $p$, optional window divisor $w_{\mathrm{div}}$), delta batch $\Delta R$, snapshots $\{S_t, U_t\}$ with roots $\{C_S^{(t)}, C_U^{(t)}\}$ and cached epoch IFFTs, prior output $C_{\mathrm{agg}}^{(t)}$, flag $\mathsf{useLU}$
+    \Ensure Proof $\pi_\Delta$, updated commitment $C_{\mathrm{agg}}^{(t+1)}$
+    \State $C_{\Delta} \gets \mathsf{Com}(\Delta R)$;\; $\mathcal{L} \gets \emptyset$;\; $\Delta_{\mathrm{grp}} \gets \mathbf{0}$
+    \For{each $(r, w) \in \Delta R$ matching $p$}
+      \State add $(r, w)$ to $\mathcal{A}$; if $\mathsf{useLU}$, append $24$ filter limbs to $\mathcal{L}$
+    \EndFor
+    \If{$m = 0$}
+      \For{each $(r, w) \in \mathcal{A}$}
+        \State $\Delta_{\mathrm{grp}}[r.\mathrm{gid}] \mathrel{+}= (w,\; w \cdot r.\mathrm{val})$
+      \EndFor
+    \Else
+      \State prove deduplicated Hop-1 root+bucket openings for $\mathcal{A}$ in $S_t$
+      \For{each $(r, w) \in \mathcal{A}$}
+        \If{Hop-1 matches $\hat{s}$ ($H_{\mathrm{row}}(\hat{s}) = h_i$)}
+          \State if $m = 1$, $\Delta_{\mathrm{grp}}[\hat{s}.\mathrm{gid}] \mathrel{+}= (w,\; w \cdot r.\mathrm{val})$
+          \State else probe $U_t$ with $\hat{s}.\mathrm{fk}$; on match $\hat{u}$, $\Delta_{\mathrm{grp}}[\hat{u}.\mathrm{gid}] \mathrel{+}= (w,\; w \cdot r.\mathrm{val})$, else check strict gap (append $12$ limbs if $\mathsf{useLU}$)
+        \Else
+          \State check strict gap $k_i < r.\mathrm{fk} < k_{i+1}$ (append $12$ limbs if $\mathsf{useLU}$)
+        \EndIf
+      \EndFor
+    \EndIf
+    \State if $\mathsf{useLU}$, $\pi_{\mathrm{LU}} \gets \mathsf{ProveLogUp}(\mathcal{L}, C_T)$ bound to $(C_S^{(t)}, C_U^{(t)}, C_{\Delta}, C_{\mathrm{agg}}^{(t)}, p)$
+    \State $C_{\Delta\mathrm{agg}} \gets \mathsf{FoldTriples}(\Delta_{\mathrm{grp}})$;\; $C_{\mathrm{agg}}^{(t+1)} \gets C_{\mathrm{agg}}^{(t)} + C_{\Delta\mathrm{agg}}$
+    \State \Return $\pi_\Delta = (\Delta R, \text{hop entries}, \pi_{\mathrm{LU}}, \Delta_{\mathrm{grp}}, C_{\Delta\mathrm{agg}}, C_{\mathrm{agg}}^{(t+1)})$
+  \end{algorithmic}
+\end{algorithm}
+
+\subsection{Security Analysis}
+\label{sec:incremental-sec}
+\begin{theorem}[Completeness and Computational Soundness]
+\label{thm:soundness}
+Under the $q$-SDH assumption for BN254 KZG commitments~\cite{kate2010kzg} (for \textsc{VeriDelta-KZG}), collision resistance of BLAKE3 (for both backends, incl.\ \textsc{VeriDelta-Merkle}), and the random oracle model~\cite{fiat1986prove}, Algorithm~\ref{alg:inc-prove}, \textup{\texttt{Table\allowbreak Transition\allowbreak Proof}}, \textup{\texttt{Reverse\allowbreak Fk\allowbreak Fanout\allowbreak Proof}}, and commitment-bound \textup{\texttt{Monotonic\allowbreak Sort\allowbreak Proof}} satisfy completeness and computational soundness for Layer~(i) relations defined in \S\ref{sec:overview}. (As noted in \S\ref{sec:overview}, \textup{\texttt{BatchSortMergeProof}} aggregate triples and \textup{\texttt{GroupMaxFallbackProof}} live-group value bindings are outside Layer~(i).)
+\end{theorem}
+
+\begin{proof}[Proof Sketch]
+\emph{Completeness} follows directly from deterministic key ordering ($k_0 < k_1 < \dots < k_m < k_{m+1}$), exact Lagrange homomorphic updates (or Merkle heap recomputation), authentic row preimages matching $h_i$, contiguous composite reverse-FK chains (within the enforced 24-bit domain), valid 12-bit decompositions in $[0, 2^{12})$, and degree bounds $\deg(v) \le |H|-1$.
+
+\emph{Soundness.} Fix authenticated roots $(C_S^{(t)}, C_U^{(t)}, C_{\mathrm{rev}}^{(t)})$, delta commitment $C_{\Delta}$, and prior output $C_{\mathrm{agg}}^{(t)}$. Under $q$-SDH and BLAKE3 collision resistance: (1)~In \texttt{TableTransitionProof}, the 4-pairing pre-state openings bind every touched slot before mutation; replaying strict inequalities $k_{\mathrm{prev}} < k < k_{\mathrm{next}}$ and empty-slot checks preserves unique sortedness inductively across arbitrary batches, and homomorphic root recomputation binds $C_S^{(t+1)}$. (2)~In Algorithm~\ref{alg:inc-prove}, delta commitment binding fixes $\Delta R$; 4-pairing batched arbitrary-point openings (or BLAKE3 Merkle authentication paths in \textsc{VeriDelta-Merkle}) bind every accessed triple $(k_i, k_{i+1}, h_i)$; $H_{\mathrm{row}}(\hat{s}) = h_i$ binds all matched attributes; strict gap checks $k_i < q < k_{i+1}$ (and optional degree-shifted, FS-absorbed LogUp limb commitments) prevent omitting matches; and deterministic recomputation of \texttt{AggTriple} pairs rejects adaptive sign-flip or zeroed-value attacks. (3)~In \texttt{ReverseFkFanoutProof}, contiguous next-key links from $c_0 \le p \ll 24$ to $c_{d+1} \ge (p+1) \ll 24$ over 4-pairing-verified entries preclude dropping any child row referencing $p$. (4)~In \texttt{MonotonicSortProof}, KZG openings at $\omega^0$ and $\omega^{m-1}$ enforce $s_{\mathrm{first}}, s_{\mathrm{last}} \in [0, 2^{24})$ with $s_{\mathrm{first}} \le s_{\mathrm{last}}$; together with $m \le 2{,}048$ and Eq.~\eqref{eq:mono-sort} bounding each $d_i \in [0, 2^{24})$, no modular wraparound occurs since $s_i < 2^{35} \ll r \approx 2^{254}$, and cross-chunk ordering certifies global monotonicity. Schwartz-Zippel~\cite{schwartz1980fast,zippel1979probabilistic} bounds evaluation-point forgery by $O((m+s+d)/|\F_r|)$, negligible on BN254. Complete hybrid security reductions, formal lemmas, and extended per-query tables appear in our companion technical report\iftechreport~(Appendices~\ref{app:ext-eval}--\ref{app:proofs})\else~(available at \url{https://github.com/liang-junkai/VeriDelta})\fi.
+\end{proof}

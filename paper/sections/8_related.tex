@@ -1,0 +1,40 @@
+\section{Related Work}
+\label{sec:related}
+
+We position \sys against verifiable SQL, authenticated indexes, IVM, and proof-cost optimization (Table~\ref{tab:related-cmp}).
+
+\begin{table}[t]
+  \caption{Comparison with prior systems across non-interactive updates, two-sided joins, non-membership proofs, churn-aware planning, and view proof reuse.}
+  \label{tab:related-cmp}
+  \small
+  \setlength{\tabcolsep}{1.5pt}
+  \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lccccc@{}}
+    \toprule
+    System & Updates & 2-Side & Gaps & Plan & Reuse \\
+    \midrule
+    DBSP~\cite{budiu2023dbsp}, F-IVM~\cite{nikolic2018fivm} & N/A & $\checkmark$ & N/A & $\times$ & $\times$ \\
+    Tempura~\cite{wang2020tempura} & N/A & $\checkmark$ & N/A & Plain & $\times$ \\
+    IntegriDB~\cite{zhang2015integridb}, vSQL~\cite{zhang2017vsql} & Inter. & Inter. & $\checkmark$ & $\times$ & $\times$ \\
+    ZKSQL~\cite{li2023zksql} & $\times$ & $\times$ & $\checkmark$ & $\times$ & $\times$ \\
+    PoneglyphDB~\cite{gu2025poneglyphdb} & $\times$ & $\times$ & $\checkmark$ & $\times$ & $\times$ \\
+    V3DB~\cite{qiu2026v3db} & $\times$ & $\times$ & Vector & $\times$ & $\times$ \\
+    RogueDB~\cite{pappas2026rogue} & Index & $\times^\dagger$ & $\checkmark$ & $\times$ & $\times$ \\
+    TruthTable~\cite{namboothiry2026truthtable} & $\times$ & $\times$ & $\checkmark$ & Static & $\times$ \\
+    Alchemy~\cite{sohn2025alchemy} & $\times$ & $\times$ & N/A & Static & $\times$ \\
+    \midrule
+    \textbf{\textsc{VD-Merkle}} (CPU) & Path & 0--2J & $\checkmark$ & Churn & PMV \\
+    \textbf{\textsc{VD-KZG}} (SNARK) & $\checkmark$ & 0--2J & $\checkmark$ & Churn & PMV \\
+    \bottomrule
+  \end{tabular*}
+  \vspace{1pt}
+  {\scriptsize $^\dagger$Supports PK/FK and non-PK/FK joins~\cite{pappas2026rogue} without bilateral Z-Set cross-terms.}
+\end{table}
+
+\paragraph{Verifiable SQL and Authenticated Databases.}
+IntegriDB~\cite{zhang2015integridb} and vSQL~\cite{zhang2017vsql} pioneered interactive accumulators and sumchecks for outsourced SQL, while ADSNARK~\cite{backes2015adsnark} and zkLedger~\cite{narula2018zkledger} targeted authenticated streams. Non-interactive engines reuse static base-table commitments across queries, including ZKSQL~\cite{li2023zksql}, PoneglyphDB~\cite{gu2025poneglyphdb} (PLONKish recursion), and V3DB~\cite{qiu2026v3db} (vector search). Two concurrent 2026 ePrints relate directly to \sys: Rogue~\cite{pappas2026rogue} maintains updatable matrix lookup arguments for PK/FK and non-PK/FK joins, while TruthTable~\cite{namboothiry2026truthtable} pairs polynomial tables with a static proof-cost planner; \sys adds stateless $O(|\Delta|)$ transitions, bilateral reverse-FK cross-terms, churn-aware switching ($\hat{\tau}^*$), and joined PMVs. Unlike static snapshot commitments~\cite{li2023zksql,gu2025poneglyphdb,qiu2026v3db} whose preprocessing refreshes grow with $N$, our two-level gap directories isolate updates to $T_{\mathrm{dir}} \le 2|\Delta S|$ buckets without re-committing untouched rows.
+
+\paragraph{Incremental View Maintenance and View Reuse.}
+DBSP~\cite{budiu2023dbsp} and F-IVM~\cite{nikolic2018fivm} formalize Z-Set IVM and factorized trees, Tempura~\cite{wang2020tempura} optimizes trusted incremental plans, and view rewriting~\cite{halevy2001answering,nash2010views} lacks cryptographic soundness; \sys adds stateless transitions, churn-aware planning, and row-bound PMVs.
+
+\paragraph{Cryptographic Query Optimization and Proof Systems.}
+SMCQL~\cite{bater2017smcql}, Shrinkwrap~\cite{bater2018shrinkwrap}, and Alchemy~\cite{sohn2025alchemy} optimize static MPC/DP plans without update churn or PMVs; our Pareto DP~\cite{selinger1979access} separates operator and order choices. SNARKs~\cite{groth2016groth16,chiesa2020marlin,setty2020spartan,thaler2022proofs} use static lookups~\cite{gabizon2020plookup,habock2022logup,eagen2022cq,setty2024lasso} and folding~\cite{campanelli2019legosnark,kothapalli2022nova,fiore2022sphinx}; related work spans pitfalls~\cite{chaliasos2024sok,liang2025sok}, delegation~\cite{garg2023zksaas,yang2026hypersiniel}, and zkML~\cite{zhang2020zkdtt,weng2021mystique,sun2024zkllm,qu2025zkgpt,liang2026zkllmpot}. \sys builds on KZG~\cite{kate2010kzg} and LogUp~\cite{habock2022logup} over updatable gap directories.

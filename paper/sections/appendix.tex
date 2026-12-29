@@ -1,0 +1,564 @@
+% Companion Technical Appendix for VeriDelta (PVLDB Vol. 20 Extended Technical Report)
+% Note: Included only when building paper/techreport.tex (\techreporttrue).
+% Hosted with the artifact at https://github.com/liang-junkai/VeriDelta so the
+% main CMT submission (main.tex) strictly obeys PVLDB's 12-page non-reference cap.
+
+\section{Extended End-to-End and Multi-Query Benchmarks}
+\label{app:ext-eval}
+
+This appendix provides complete per-query, per-configuration, and per-wave mean measurements complementing \S\ref{sec:eval}. All values are computed directly from the archived raw JSON logs under \texttt{benchmarks/results/} using sample means (zero plus-minus range clutter; per-seed standard deviations remain in the raw JSON files). Every table inherits the same definitions, cost-proxy tags, and timing boundaries established in \S\ref{sec:eval-setup}--\S\ref{sec:eval-stress}.
+
+\subsection{Complete Per-Query Dynamic TPC-H Results}
+\label{app:exp1-full}
+
+Tables~\ref{tab:app-exp1-1m} and~\ref{tab:app-exp1-100k} report all ten TPC-H-style queries (\texttt{Q1, Q6, Q4, Q10, Q12, Q14, Q3, Q5, Q7, Q9}) across all five systems at $\rho=0.10\%$ for $N=10^6$ ($|\Delta|=1{,}000$, $n=3$) and $N=10^5$ ($|\Delta|=100$, $n=5$), respectively. Several structural trends hold consistently across both scales:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Dominance of proving over commitment updates:} Across all ten queries at $N=10^6$, \incrcmp reduces commitment time from $645.2$--$821.4$\,ms to $4.3$--$4.9$\,ms, yet stays at $0.99\times$--$1.00\times$ end-to-end because full-snapshot proving ($157.7$--$170.3$\,s) dominates total runtime.
+  \item \textbf{CPU latency vs.\ proof bundle trade-off:} \textsc{VD-Merkle} hashes dirty chunks in $205.7$--$209.4$\,ms and completes proving in $0.1$--$7.0$\,ms at $N=10^6$, achieving $759.4\times$--$799.0\times$ paired speedup over \fullrep. On zero-join filter aggregates (\texttt{Q1, Q6}), omitting redundant delta LogUp proofs enables \textsc{VD-Light} to finish commit-plus-proving in $23.9$--$24.9$\,ms ($8.4\times$--$8.7\times$ faster than \textsc{VD-Merkle}). On selectivity-heavy multi-join queries (\texttt{Q3, Q4, Q5, Q7, Q9, Q12}), \textsc{VD-KZG} compresses non-$\Delta$ proof bundles by $1.19\times$--$3.14\times$ relative to \textsc{VD-Merkle} (e.g., \texttt{Q9}: $389.2$ vs.\ $1{,}222.6$\,KiB).
+  \item \textbf{Exact delta wire framing:} Across every incremental run at $N=10^6, \rho=0.10\%$ ($|\Delta|=1{,}000$), total wire bytes minus non-$\Delta$ proof bytes equal exactly $64{,}088$\,B ($62.6$\,KiB) for \textsc{VD-KZG}/\textsc{Light} ($11$ sub-batches of $96$ rows) and $64{,}008$\,B ($62.5$\,KiB) for \textsc{VD-Merkle} (single vector).
+  \item \textbf{Low-selectivity variance (\texttt{Q10}):} At $N=10^6$, \texttt{Q10} has small matching cardinality; paired ratios magnify run-to-run fluctuations between \textsc{VD-Light} and \textsc{VD-Merkle}, explaining why the mean paired ratio ($1.13\times$) and the ratio of sample means ($0.92\times$) fall on opposite sides of unity.
+\end{itemize}
+
+\begin{table*}[t]
+  \caption{Complete \textsc{EXP 1a} per-query results at $N=10^6$, $\rho=0.10\%$ ($|\Delta|=1{,}000$, $n=3$ sample means; \texttt{Q1,Q6}=0J, \texttt{Q4,Q12,Q14}=1J, \texttt{Q10,Q3,Q5,Q7,Q9}=2J). \texttt{C+P Spd.} is the mean paired ratio vs.\ \fullrep.}
+  \label{tab:app-exp1-1m}
+  \footnotesize
+  \setlength{\tabcolsep}{3.0pt}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
+    \toprule
+    Query (Joins) & System & Commit (ms) & Prove (ms) & Verify (ms) & Proof (KiB) & Wire (KiB) & C+P Spd. \\
+    \midrule
+    \texttt{Q1} (0J) & \fullrep$^{\mathrm{e}}$ & $653.3$ & $166{,}440.8$ & $2{,}185.86$ & $6{,}530.8$ & $6{,}530.8$ & $1.00\times$ \\
+    \texttt{Q1} (0J) & \incrcmp$^{\mathrm{e}}$ & $4.5$ & $167{,}886.1$ & $2{,}181.75$ & $6{,}530.8$ & $6{,}530.8$ & $1.00\times$ \\
+    \texttt{Q1} (0J) & \textsc{VD-Merkle} & $209.1$ & $0.1$ & $0.06$ & $1.1$ & $63.6$ & $798.95\times$ \\
+    \texttt{Q1} (0J) & \textsc{VD-KZG} & $4.9$ & $1{,}316.9$ & $193.04$ & $23.0$ & $85.6$ & $126.42\times$ \\
+    \texttt{Q1} (0J) & \textsc{VD-Light} & $4.7$ & $20.2$ & $26.47$ & $12.5$ & $75.1$ & $6{,}722.62\times$ \\
+    \midrule
+    \texttt{Q6} (0J) & \fullrep$^{\mathrm{e}}$ & $645.2$ & $155{,}936.0$ & $2{,}156.65$ & $6{,}530.8$ & $6{,}530.8$ & $1.00\times$ \\
+    \texttt{Q6} (0J) & \incrcmp$^{\mathrm{e}}$ & $4.5$ & $157{,}730.9$ & $2{,}154.39$ & $6{,}530.8$ & $6{,}530.8$ & $0.99\times$ \\
+    \texttt{Q6} (0J) & \textsc{VD-Merkle} & $206.2$ & $0.1$ & $0.03$ & $0.6$ & $63.1$ & $759.41\times$ \\
+    \texttt{Q6} (0J) & \textsc{VD-KZG} & $5.0$ & $1{,}216.5$ & $180.16$ & $13.7$ & $76.3$ & $128.26\times$ \\
+    \texttt{Q6} (0J) & \textsc{VD-Light} & $5.1$ & $18.8$ & $24.84$ & $3.3$ & $65.8$ & $6{,}588.27\times$ \\
+    \midrule
+    \texttt{Q4} (1J) & \fullrep$^{\mathrm{e}}$ & $788.1$ & $164{,}978.9$ & $2{,}288.99$ & $6{,}762.4$ & $6{,}762.4$ & $1.00\times$ \\
+    \texttt{Q4} (1J) & \incrcmp$^{\mathrm{e}}$ & $4.8$ & $166{,}286.2$ & $2{,}300.60$ & $6{,}762.4$ & $6{,}762.4$ & $1.00\times$ \\
+    \texttt{Q4} (1J) & \textsc{VD-Merkle} & $208.6$ & $0.3$ & $0.25$ & $25.0$ & $87.5$ & $793.39\times$ \\
+    \texttt{Q4} (1J) & \textsc{VD-KZG} & $4.4$ & $1{,}510.9$ & $254.09$ & $21.0$ & $83.6$ & $109.57\times$ \\
+    \texttt{Q4} (1J) & \textsc{VD-Light} & $4.7$ & $274.7$ & $92.18$ & $10.5$ & $73.1$ & $603.38\times$ \\
+    \midrule
+    \texttt{Q12} (1J) & \fullrep$^{\mathrm{e}}$ & $777.3$ & $165{,}331.0$ & $2{,}285.62$ & $6{,}762.4$ & $6{,}762.4$ & $1.00\times$ \\
+    \texttt{Q12} (1J) & \incrcmp$^{\mathrm{e}}$ & $4.6$ & $166{,}473.5$ & $2{,}285.15$ & $6{,}762.4$ & $6{,}762.4$ & $1.00\times$ \\
+    \texttt{Q12} (1J) & \textsc{VD-Merkle} & $209.4$ & $0.9$ & $0.75$ & $80.4$ & $142.9$ & $790.15\times$ \\
+    \texttt{Q12} (1J) & \textsc{VD-KZG} & $4.4$ & $1{,}905.8$ & $289.87$ & $38.4$ & $101.0$ & $86.97\times$ \\
+    \texttt{Q12} (1J) & \textsc{VD-Light} & $4.3$ & $686.1$ & $128.29$ & $28.0$ & $90.5$ & $241.12\times$ \\
+    \midrule
+    \texttt{Q14} (1J) & \fullrep$^{\mathrm{e}}$ & $783.9$ & $164{,}363.0$ & $2{,}301.86$ & $6{,}762.4$ & $6{,}762.4$ & $1.00\times$ \\
+    \texttt{Q14} (1J) & \incrcmp$^{\mathrm{e}}$ & $4.9$ & $166{,}959.9$ & $2{,}286.60$ & $6{,}762.4$ & $6{,}762.4$ & $0.99\times$ \\
+    \texttt{Q14} (1J) & \textsc{VD-Merkle} & $208.0$ & $0.2$ & $0.12$ & $10.3$ & $72.8$ & $793.50\times$ \\
+    \texttt{Q14} (1J) & \textsc{VD-KZG} & $4.2$ & $1{,}313.4$ & $220.78$ & $16.3$ & $78.8$ & $125.34\times$ \\
+    \texttt{Q14} (1J) & \textsc{VD-Light} & $4.5$ & $154.9$ & $64.91$ & $5.8$ & $68.4$ & $1{,}035.75\times$ \\
+    \midrule
+    \texttt{Q10} (2J) & \fullrep$^{\mathrm{e}}$ & $791.1$ & $161{,}295.4$ & $2{,}261.68$ & $6{,}809.5$ & $6{,}809.5$ & $1.00\times$ \\
+    \texttt{Q10} (2J) & \incrcmp$^{\mathrm{e}}$ & $4.5$ & $162{,}677.4$ & $2{,}275.41$ & $6{,}809.5$ & $6{,}809.5$ & $1.00\times$ \\
+    \texttt{Q10} (2J) & \textsc{VD-Merkle} & $206.8$ & $0.1$ & $0.12$ & $10.6$ & $73.1$ & $783.31\times$ \\
+    \texttt{Q10} (2J) & \textsc{VD-KZG} & $4.8$ & $1{,}328.2$ & $215.96$ & $16.5$ & $79.1$ & $122.94\times$ \\
+    \texttt{Q10} (2J) & \textsc{VD-Light} & $4.2$ & $221.6$ & $58.57$ & $6.0$ & $68.6$ & $885.68\times$ \\
+    \midrule
+    \texttt{Q3} (2J) & \fullrep$^{\mathrm{e}}$ & $814.4$ & $166{,}560.1$ & $2{,}272.64$ & $6{,}809.5$ & $6{,}809.5$ & $1.00\times$ \\
+    \texttt{Q3} (2J) & \incrcmp$^{\mathrm{e}}$ & $4.7$ & $167{,}490.9$ & $2{,}281.03$ & $6{,}809.5$ & $6{,}809.5$ & $1.00\times$ \\
+    \texttt{Q3} (2J) & \textsc{VD-Merkle} & $209.4$ & $1.1$ & $1.26$ & $139.1$ & $201.6$ & $795.12\times$ \\
+    \texttt{Q3} (2J) & \textsc{VD-KZG} & $4.5$ & $2{,}430.3$ & $328.13$ & $57.0$ & $119.6$ & $68.88\times$ \\
+    \texttt{Q3} (2J) & \textsc{VD-Light} & $5.0$ & $1{,}244.4$ & $162.41$ & $46.6$ & $109.1$ & $134.94\times$ \\
+    \midrule
+    \texttt{Q5} (2J) & \fullrep$^{\mathrm{e}}$ & $821.4$ & $167{,}145.1$ & $2{,}275.74$ & $6{,}809.5$ & $6{,}809.5$ & $1.00\times$ \\
+    \texttt{Q5} (2J) & \incrcmp$^{\mathrm{e}}$ & $4.3$ & $167{,}812.8$ & $2{,}271.49$ & $6{,}809.5$ & $6{,}809.5$ & $1.00\times$ \\
+    \texttt{Q5} (2J) & \textsc{VD-Merkle} & $208.9$ & $1.5$ & $1.54$ & $169.3$ & $231.9$ & $798.38\times$ \\
+    \texttt{Q5} (2J) & \textsc{VD-KZG} & $4.7$ & $2{,}636.3$ & $348.84$ & $66.5$ & $129.1$ & $63.65\times$ \\
+    \texttt{Q5} (2J) & \textsc{VD-Light} & $4.9$ & $1{,}450.6$ & $180.13$ & $56.0$ & $118.6$ & $115.81\times$ \\
+    \midrule
+    \texttt{Q7} (2J) & \fullrep$^{\mathrm{e}}$ & $792.5$ & $162{,}391.2$ & $2{,}265.03$ & $6{,}809.5$ & $6{,}809.5$ & $1.00\times$ \\
+    \texttt{Q7} (2J) & \incrcmp$^{\mathrm{e}}$ & $4.6$ & $162{,}721.4$ & $2{,}239.80$ & $6{,}809.5$ & $6{,}809.5$ & $1.00\times$ \\
+    \texttt{Q7} (2J) & \textsc{VD-Merkle} & $205.7$ & $0.5$ & $0.64$ & $67.9$ & $130.4$ & $791.55\times$ \\
+    \texttt{Q7} (2J) & \textsc{VD-KZG} & $4.5$ & $1{,}891.0$ & $280.55$ & $34.3$ & $96.9$ & $86.49\times$ \\
+    \texttt{Q7} (2J) & \textsc{VD-Light} & $4.9$ & $702.3$ & $119.64$ & $23.9$ & $86.4$ & $240.34\times$ \\
+    \midrule
+    \texttt{Q9} (2J) & \fullrep$^{\mathrm{e}}$ & $797.3$ & $168{,}346.6$ & $2{,}265.18$ & $6{,}809.5$ & $6{,}809.5$ & $1.00\times$ \\
+    \texttt{Q9} (2J) & \incrcmp$^{\mathrm{e}}$ & $4.6$ & $170{,}250.3$ & $2{,}250.37$ & $6{,}809.5$ & $6{,}809.5$ & $0.99\times$ \\
+    \texttt{Q9} (2J) & \textsc{VD-Merkle} & $206.2$ & $7.0$ & $10.78$ & $1{,}222.6$ & $1{,}285.1$ & $793.67\times$ \\
+    \texttt{Q9} (2J) & \textsc{VD-KZG} & $4.4$ & $9{,}874.0$ & $938.58$ & $389.2$ & $451.8$ & $17.12\times$ \\
+    \texttt{Q9} (2J) & \textsc{VD-Light} & $4.9$ & $8{,}756.3$ & $769.34$ & $378.7$ & $441.3$ & $19.31\times$ \\
+    \bottomrule
+  \end{tabular*}
+  \vspace{1pt}
+  {\scriptsize $^{\mathrm{e}}$Cost-proxy baselines omit wire deserialization and delta filtering (\S\ref{sec:eval-e2e}). All values are rounded sample means from \texttt{exp1\_tpch\_e2e.json}.}
+\end{table*}
+
+\begin{table*}[t]
+  \caption{Selected \textsc{EXP 1a} per-query results at $N=10^5$, $\rho=0.10\%$ ($|\Delta|=100$, $n=5$ sample means; four distinct systems, omitting \incrcmp which matches \fullrep). \textsc{VD-Light} minimizes total wire bytes under plaintext-$\Delta$ inspection while \textsc{VD-KZG} compresses non-$\Delta$ bundles over \textsc{VD-Merkle} on higher-match joins (\texttt{Q3,Q5,Q7,Q9,Q12}).}
+  \label{tab:app-exp1-100k}
+  \footnotesize
+  \setlength{\tabcolsep}{3.0pt}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
+    \toprule
+    Query (Joins) & System & Commit (ms) & Prove (ms) & Verify (ms) & Proof (KiB) & Wire (KiB) & C+P Spd. \\
+    \midrule
+    \texttt{Q1} (0J) & \fullrep$^{\mathrm{e}}$ & $70.7$ & $17{,}328.2$ & $251.55$ & $653.7$ & $653.7$ & $1.00\times$ \\
+    \texttt{Q1} (0J) & \textsc{VD-Merkle} & $23.2$ & $0.0$ & $0.01$ & $1.0$ & $7.3$ & $755.18\times$ \\
+    \texttt{Q1} (0J) & \textsc{VD-KZG} & $2.7$ & $234.3$ & $33.94$ & $3.4$ & $9.6$ & $73.43\times$ \\
+    \texttt{Q1} (0J) & \textsc{VD-Light} & $1.1$ & $3.0$ & $4.72$ & $1.5$ & $7.7$ & $4{,}255.33\times$ \\
+    \midrule
+    \texttt{Q6} (0J) & \fullrep$^{\mathrm{e}}$ & $71.7$ & $16{,}530.3$ & $249.49$ & $653.7$ & $653.7$ & $1.00\times$ \\
+    \texttt{Q6} (0J) & \textsc{VD-Merkle} & $23.2$ & $0.0$ & $0.01$ & $0.2$ & $6.4$ & $722.30\times$ \\
+    \texttt{Q6} (0J) & \textsc{VD-KZG} & $2.4$ & $209.0$ & $32.59$ & $2.5$ & $8.7$ & $78.97\times$ \\
+    \texttt{Q6} (0J) & \textsc{VD-Light} & $1.1$ & $2.7$ & $4.20$ & $0.6$ & $6.8$ & $4{,}453.35\times$ \\
+    \midrule
+    \texttt{Q4} (1J) & \fullrep$^{\mathrm{e}}$ & $90.4$ & $17{,}282.8$ & $253.81$ & $678.2$ & $678.2$ & $1.00\times$ \\
+    \texttt{Q4} (1J) & \textsc{VD-Merkle} & $23.2$ & $0.0$ & $0.03$ & $2.3$ & $8.6$ & $754.86\times$ \\
+    \texttt{Q4} (1J) & \textsc{VD-KZG} & $2.2$ & $231.2$ & $39.63$ & $3.2$ & $9.4$ & $74.47\times$ \\
+    \texttt{Q4} (1J) & \textsc{VD-Light} & $1.1$ & $30.4$ & $11.58$ & $1.2$ & $7.5$ & $560.10\times$ \\
+    \midrule
+    \texttt{Q12} (1J) & \fullrep$^{\mathrm{e}}$ & $90.1$ & $17{,}727.4$ & $263.62$ & $678.2$ & $678.2$ & $1.00\times$ \\
+    \texttt{Q12} (1J) & \textsc{VD-Merkle} & $23.3$ & $0.1$ & $0.07$ & $6.9$ & $13.2$ & $771.73\times$ \\
+    \texttt{Q12} (1J) & \textsc{VD-KZG} & $1.7$ & $283.9$ & $46.18$ & $4.8$ & $11.1$ & $63.25\times$ \\
+    \texttt{Q12} (1J) & \textsc{VD-Light} & $1.4$ & $68.4$ & $16.03$ & $2.9$ & $9.2$ & $298.89\times$ \\
+    \midrule
+    \texttt{Q14} (1J) & \fullrep$^{\mathrm{e}}$ & $90.8$ & $17{,}509.3$ & $261.56$ & $678.2$ & $678.2$ & $1.00\times$ \\
+    \texttt{Q14} (1J) & \textsc{VD-Merkle} & $23.3$ & $0.0$ & $0.02$ & $1.1$ & $7.4$ & $760.89\times$ \\
+    \texttt{Q14} (1J) & \textsc{VD-KZG} & $2.4$ & $223.0$ & $38.04$ & $2.8$ & $9.0$ & $78.79\times$ \\
+    \texttt{Q14} (1J) & \textsc{VD-Light} & $1.0$ & $18.4$ & $9.31$ & $0.8$ & $7.1$ & $1{,}757.76\times$ \\
+    \midrule
+    \texttt{Q10} (2J) & \fullrep$^{\mathrm{e}}$ & $100.5$ & $17{,}742.0$ & $271.28$ & $683.8$ & $683.8$ & $1.00\times$ \\
+    \texttt{Q10} (2J) & \textsc{VD-Merkle} & $23.4$ & $0.0$ & $0.02$ & $1.1$ & $7.3$ & $770.05\times$ \\
+    \texttt{Q10} (2J) & \textsc{VD-KZG} & $1.6$ & $248.4$ & $39.74$ & $2.8$ & $9.0$ & $72.44\times$ \\
+    \texttt{Q10} (2J) & \textsc{VD-Light} & $1.0$ & $33.1$ & $8.93$ & $0.8$ & $7.1$ & $1{,}417.56\times$ \\
+    \midrule
+    \texttt{Q3} (2J) & \fullrep$^{\mathrm{e}}$ & $98.4$ & $17{,}499.7$ & $276.16$ & $683.8$ & $683.8$ & $1.00\times$ \\
+    \texttt{Q3} (2J) & \textsc{VD-Merkle} & $23.2$ & $0.1$ & $0.10$ & $9.8$ & $16.1$ & $761.11\times$ \\
+    \texttt{Q3} (2J) & \textsc{VD-KZG} & $1.8$ & $318.9$ & $48.00$ & $5.9$ & $12.2$ & $55.55\times$ \\
+    \texttt{Q3} (2J) & \textsc{VD-Light} & $1.0$ & $111.2$ & $17.13$ & $4.0$ & $10.3$ & $173.24\times$ \\
+    \midrule
+    \texttt{Q5} (2J) & \fullrep$^{\mathrm{e}}$ & $100.1$ & $17{,}525.0$ & $280.65$ & $683.8$ & $683.8$ & $1.00\times$ \\
+    \texttt{Q5} (2J) & \textsc{VD-Merkle} & $23.2$ & $0.1$ & $0.13$ & $13.6$ & $19.9$ & $761.52\times$ \\
+    \texttt{Q5} (2J) & \textsc{VD-KZG} & $1.6$ & $349.1$ & $50.04$ & $7.3$ & $13.6$ & $51.29\times$ \\
+    \texttt{Q5} (2J) & \textsc{VD-Light} & $1.0$ & $136.2$ & $20.55$ & $5.4$ & $11.7$ & $141.73\times$ \\
+    \midrule
+    \texttt{Q7} (2J) & \fullrep$^{\mathrm{e}}$ & $100.9$ & $17{,}731.3$ & $274.29$ & $683.8$ & $683.8$ & $1.00\times$ \\
+    \texttt{Q7} (2J) & \textsc{VD-Merkle} & $23.3$ & $0.1$ & $0.07$ & $7.3$ & $13.5$ & $768.30\times$ \\
+    \texttt{Q7} (2J) & \textsc{VD-KZG} & $2.5$ & $301.3$ & $47.41$ & $4.9$ & $11.2$ & $59.09\times$ \\
+    \texttt{Q7} (2J) & \textsc{VD-Light} & $1.1$ & $84.7$ & $16.82$ & $3.0$ & $9.3$ & $217.83\times$ \\
+    \midrule
+    \texttt{Q9} (2J) & \fullrep$^{\mathrm{e}}$ & $102.4$ & $18{,}425.4$ & $271.94$ & $683.8$ & $683.8$ & $1.00\times$ \\
+    \texttt{Q9} (2J) & \textsc{VD-Merkle} & $23.3$ & $0.6$ & $0.94$ & $106.2$ & $112.5$ & $780.31\times$ \\
+    \texttt{Q9} (2J) & \textsc{VD-KZG} & $2.3$ & $1{,}068.9$ & $117.20$ & $40.1$ & $46.4$ & $17.30\times$ \\
+    \texttt{Q9} (2J) & \textsc{VD-Light} & $1.1$ & $846.0$ & $84.75$ & $38.2$ & $44.5$ & $21.89\times$ \\
+    \bottomrule
+  \end{tabular*}
+\end{table*}
+
+\subsection{Multi-Backend PMV Reuse, Dynamic Updates, and Horizon}
+\label{app:exp4-full}
+
+Table~\ref{tab:app-exp4} consolidates all four \textsc{EXP 4} sub-suites: static cold/warm KZG PMVs, static cold/warm Merkle PMVs, dynamic $|\Delta|=66$ three-way checks (\texttt{PMV-Dyn} vs.\ \textsc{Direct-Incr} vs.\ post-state \fullrep), and per-wave totals across the five-wave KZG BI horizon (job 2846229). On static warm KZG refreshes of distinct subsumed queries over an authenticated view root, PMVs achieve $7.17\times$--$12.24\times$ proving speedup over standalone \texttt{No-Reuse} ($1.75\times$--$2.58\times$ total wire transfer including the one-time $56$\,B/row view transfer; identical query repeats instead use \textsc{PersistentExactCache}). On the five-wave dynamic horizon, Wave~3 replays $8/8$ cached exact results (zero proving for \textsc{PersistentExactCache} and \textsc{Direct-Incr}), Wave~4 advances the snapshot to \texttt{snap$_1$} where \textsc{Direct-Incr} updates in $1{,}331.2$\,ms vs.\ $26{,}807.7$\,ms for \textsc{PersistentExactCache} and $4{,}072.2$\,ms for \textsc{Joined-PMV}, and Wave~5 verifies $6/8$ exact hits plus misses \texttt{BI-07} and \texttt{BI-08} (\textsc{Direct-Incr} combines exact hits with incremental miss proving).
+
+\begin{table*}[t]
+  \caption{Complete \textsc{EXP 4} multi-backend PMV results ($16{,}384$ rows; sample means from \texttt{exp4\_*.json}). In (a), \texttt{Build}, \texttt{Cold Tot.}, \texttt{Bld/Wrm Ver} (first number), and view transfer in \texttt{Xfer} are one-time cold snapshot costs; \texttt{Warm}, \texttt{Bld/Wrm Ver} (second number), and \texttt{Proof} recur per refresh.}
+  \label{tab:app-exp4}
+  \footnotesize
+  \setlength{\tabcolsep}{2.3pt}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+    \toprule
+    \multicolumn{9}{l}{\emph{(a) Static KZG PMV (\texttt{exp4\_pmv\_reuse.json}, $n=5$ reps)}} \\
+    $m$ (PMV Rows) & No-Reuse (ms) & Build (ms) & Warm (ms) & Cold Tot. (ms) & Bld/Wrm Ver & Proof (KiB) & Xfer (KiB) & Cold Spd. \\
+    \midrule
+    $2$ ($943$) & $6{,}687.1$ & $6{,}181.8$ & $546.4$ & $6{,}728.2$ & $696.7/107.8$ & $338.7$ & $390.2$ & $0.99\times$ \\
+    $4$ ($1{,}917$) & $13{,}217.0$ & $12{,}227.5$ & $1{,}384.6$ & $13{,}612.1$ & $1{,}405.4/386.1$ & $690.3$ & $795.2$ & $0.97\times$ \\
+    $8$ ($3{,}817$) & $26{,}403.7$ & $24{,}271.1$ & $3{,}426.3$ & $27{,}697.4$ & $2{,}786.0/1{,}084.6$ & $1{,}399.7$ & $1{,}608.4$ & $0.95\times$ \\
+    $16$ ($8{,}879$) & $53{,}401.9$ & $66{,}882.1$ & $7{,}447.9$ & $74{,}330.0$ & $8{,}152.8/2{,}456.1$ & $4{,}129.9$ & $4{,}615.5$ & $0.72\times$ \\
+    \midrule
+    \multicolumn{9}{l}{\emph{(b) Static \textsc{VD-Merkle} PMV (\texttt{exp4\_merkle\_pmv.json}, $n=5$ reps)}} \\
+    $m$ & No-Reuse (ms) & Build (ms) & Warm Qry (ms) & Cold Tot. (ms) & Warm Ver (ms) & Build Ver (ms) & Cold Spd. & Warm Spd. \\
+    \midrule
+    $2$ & $0.5$ & $0.9$ & $0.1$ & $1.0$ & $1.0$ & $3.7$ & $0.54\times$ & $8.75\times$ \\
+    $4$ & $1.8$ & $1.8$ & $0.2$ & $1.9$ & $4.1$ & $7.5$ & $0.91\times$ & $9.34\times$ \\
+    $8$ & $5.0$ & $3.5$ & $0.6$ & $4.0$ & $16.2$ & $14.9$ & $1.25\times$ & $8.99\times$ \\
+    $16$ & $14.3$ & $9.2$ & $1.3$ & $10.5$ & $40.1$ & $42.5$ & $1.36\times$ & $10.71\times$ \\
+    \midrule
+    \multicolumn{9}{l}{\emph{(c) Dynamic KZG PMV ($|\Delta|=66$, \texttt{exp4\_dynamic\_pmv.json}, $n=5$ reps, $25/25$ exact 3-way map equality)}} \\
+    $m$ (Surviving) & Upd. (ms) & Qry (ms) & PMV Tot. (ms) & PMV Ver (ms) & Direct-Incr (ms) & DI Ver (ms) & Full-Rep (ms) & vs.\ DI / FR \\
+    \midrule
+    $1$ ($1.8$) & $233.1$ & $251.0$ & $484.1$ & $84.5$ & $128.3$ & $22.4$ & $3{,}288.4$ & $0.27\times / 6.79\times$ \\
+    $2$ ($3.4$) & $239.7$ & $538.6$ & $778.3$ & $138.3$ & $250.7$ & $43.1$ & $6{,}618.7$ & $0.32\times / 8.50\times$ \\
+    $4$ ($7.8$) & $262.1$ & $1{,}377.7$ & $1{,}639.9$ & $411.8$ & $544.2$ & $91.7$ & $13{,}190.2$ & $0.33\times / 8.04\times$ \\
+    $8$ ($14.2$) & $296.8$ & $3{,}424.3$ & $3{,}721.1$ & $1{,}118.2$ & $1{,}156.0$ & $189.1$ & $26{,}494.0$ & $0.31\times / 7.12\times$ \\
+    $16$ ($31.4$) & $700.0$ & $7{,}403.2$ & $8{,}103.2$ & $2{,}457.3$ & $2{,}591.8$ & $399.0$ & $53{,}224.1$ & $0.32\times / 6.57\times$ \\
+    \midrule
+    \multicolumn{9}{l}{\emph{(d) Five-Wave KZG BI Horizon (\texttt{exp4\_horizon.json}, job 2846229, $n=3$ reps, $120/120$ verified \textsc{Direct-Incr} checks)}} \\
+    Wave (Snap) & \multicolumn{2}{c}{No-Reuse (ms / KiB)} & \multicolumn{2}{c}{Joined-PMV (ms / Xfer KiB)} & \multicolumn{2}{c}{ExactCache (ms / KiB)} & \multicolumn{2}{c}{Direct-Incr (ms / KiB)} \\
+    \midrule
+    W1 (\texttt{snap$_0$}) & \multicolumn{2}{c}{$26{,}286.7$ / $898.0$} & \multicolumn{2}{c}{$70{,}109.8$ / $4{,}493.6$} & \multicolumn{2}{c}{$26{,}286.7$ / $898.0$} & \multicolumn{2}{c}{$26{,}286.7$ / $898.0$} \\
+    W2 (\texttt{snap$_0$}) & \multicolumn{2}{c}{$26{,}134.1$ / $898.0$} & \multicolumn{2}{c}{$3{,}377.0$ / $76.2$} & \multicolumn{2}{c}{$13{,}007.5$ / $449.0$} & \multicolumn{2}{c}{$13{,}007.5$ / $449.0$} \\
+    W3 (\texttt{snap$_0$}) & \multicolumn{2}{c}{$26{,}286.7$ / $898.0$} & \multicolumn{2}{c}{$2{,}787.7$ / $63.1$} & \multicolumn{2}{c}{$0.0$ / $0.0$} & \multicolumn{2}{c}{$0.0$ / $0.0$} \\
+    W4 (\texttt{snap$_1$}) & \multicolumn{2}{c}{$26{,}807.7$ / $913.1$} & \multicolumn{2}{c}{$4{,}072.2$ / $99.7$} & \multicolumn{2}{c}{$26{,}807.7$ / $913.1$} & \multicolumn{2}{c}{$1{,}331.2$ / $60.5$} \\
+    W5 (\texttt{snap$_1$}) & \multicolumn{2}{c}{$26{,}769.7$ / $913.1$} & \multicolumn{2}{c}{$3{,}856.9$ / $92.2$} & \multicolumn{2}{c}{$6{,}628.2$ / $226.4$} & \multicolumn{2}{c}{$6{,}628.2$ / $226.4$} \\
+    \bottomrule
+  \end{tabular*}
+\end{table*}
+
+\subsection{Cardinality Scaling, Root-\texorpdfstring{$K$}{K} Sweep, and \texorpdfstring{$\mathsf{MAX}$}{MAX} Fallback}
+\label{app:exp5-full}
+
+Table~\ref{tab:app-exp5} details \textsc{EXP 5} across base-table cardinality $N$, root directory domain $K$, and post-delete live-group $\mathsf{MAX}$ fallback cost (outside Layer~(i)). Holding $K=16{,}384$ and $|\Delta_L|=96, |\Delta_O|=24$ fixed while scaling $N$ by $100\times$ ($10^4 \to 10^6$; touched buckets $u: 52.2 \to 78.2$) changes proving time by only $1.28\times$ ($484.5 \to 617.9$\,ms) and leaves proof size constant ($33.2$--$33.5$\,KiB), showing weak dependence on $N$ at fixed $K$ on these workloads. Conversely, sweeping $K$ by $64\times$ at fixed $N=20\text{k}$ ($u=65$) scales \texttt{Root Open} by $37.3\times$ ($33.94 \to 1{,}264.88$\,ms) while \texttt{Slot Open} stays invariant ($18.48$--$21.69$\,ms), directly validating the $O(uK + |\Delta|B)$ cost breakdown of \S\ref{sec:incremental-commit}.
+
+\begin{table*}[t]
+  \caption{Complete \textsc{EXP 5} scalability, root-domain $K$ sweep, and post-delete $\mathsf{MAX}$ fallback cost benchmark (sample means from \texttt{exp5\_*.json}, $n=5$ reps except $K$-sweep $n=3$).}
+  \label{tab:app-exp5}
+  \footnotesize
+  \setlength{\tabcolsep}{2.8pt}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrrrr@{}}
+    \toprule
+    \multicolumn{10}{l}{\emph{(a) Base-Table Scaling ($K=16{,}384$, $|\Delta_L|=96$, $|\Delta_O|=24$)}} \\
+    $N$ ($u$) & Upd. (ms) & Tr. Ver (ms) & IFFT (ms) & Root Open & Slot Open & LogUp (ms) & Tot. (ms) & Light (ms) & Proof / RSS \\
+    \midrule
+    $10^4$ ($52.2$) & $57.9$ & $8.3$ & $2.1$ & $299.9$ & $16.0$ & $107.3$ & $484.5$ & $375.7$ & $33.5$\,KiB / $161.7$\,MiB \\
+    $5\cdot 10^4$ ($72.0$) & $60.8$ & $8.2$ & $2.1$ & $400.1$ & $19.6$ & $105.2$ & $589.3$ & $488.6$ & $33.2$\,KiB / $197.4$\,MiB \\
+    $10^5$ ($74.6$) & $58.1$ & $8.1$ & $2.1$ & $416.2$ & $20.4$ & $105.0$ & $603.7$ & $499.0$ & $33.3$\,KiB / $253.2$\,MiB \\
+    $5\cdot 10^5$ ($78.0$) & $58.3$ & $8.1$ & $2.1$ & $430.5$ & $21.0$ & $105.4$ & $619.1$ & $519.1$ & $33.4$\,KiB / $430.1$\,MiB \\
+    $10^6$ ($78.2$) & $58.4$ & $8.1$ & $2.0$ & $429.6$ & $20.1$ & $106.5$ & $617.9$ & $524.1$ & $33.3$\,KiB / $612.5$\,MiB \\
+    \midrule
+    \multicolumn{10}{l}{\emph{(b) Root-Domain $K$ Sweep ($N=20{,}000$, $u=65.0$)}} \\
+    $K$ & IFFT (ms) & Root Open & Slot Open & LogUp (ms) & Tot. (ms) & Verify (ms) & RSS (MiB) & \multicolumn{2}{c}{Root-Open Growth vs.\ $1\text{k}$} \\
+    \midrule
+    $1{,}024$ & $1.10$ & $33.94$ & $21.69$ & $92.51$ & $150.92$ & $59.51$ & $615.8$ & \multicolumn{2}{c}{$1.00\times$} \\
+    $4{,}096$ & $1.13$ & $108.32$ & $18.48$ & $93.96$ & $223.39$ & $58.71$ & $615.8$ & \multicolumn{2}{c}{$3.19\times$} \\
+    $16{,}384$ & $2.07$ & $367.03$ & $18.81$ & $92.46$ & $482.03$ & $59.01$ & $615.8$ & \multicolumn{2}{c}{$10.81\times$} \\
+    $65{,}536$ & $5.59$ & $1{,}264.88$ & $19.60$ & $93.96$ & $1{,}385.49$ & $60.15$ & $693.4$ & \multicolumn{2}{c}{$37.27\times$} \\
+    \midrule
+    \multicolumn{10}{l}{\emph{(c) Post-Delete Live-Group $\mathsf{MAX}$ Fallback Cost Benchmark ($N=50{,}000$, $32$ deletes; outside Layer~(i))}} \\
+    Hit Rate & Fast Ops & Reopens & Rows Re-pr. & $\Delta$-Prove (ms) & Fallback (ms) & Ver (ms) & Total (ms) & \multicolumn{2}{c}{Fallback Share} \\
+    \midrule
+    $0\%$ & $32.0$ & $0.0$ & $0.0$ & $264.7$ & $0.0$ & $0.0$ & $264.7$ & \multicolumn{2}{c}{$0.0\%$} \\
+    $10\%$ & $29.0$ & $3.0$ & $4{,}686.0$ & $263.0$ & $564.0$ & $52.4$ & $827.0$ & \multicolumn{2}{c}{$68.2\%$} \\
+    $50\%$ & $16.0$ & $16.0$ & $24{,}992.0$ & $272.1$ & $3{,}040.5$ & $277.9$ & $3{,}312.6$ & \multicolumn{2}{c}{$91.8\%$} \\
+    $100\%$ & $0.0$ & $32.0$ & $49{,}968.0$ & $275.0$ & $5{,}997.0$ & $554.4$ & $6{,}272.0$ & \multicolumn{2}{c}{$95.6\%$} \\
+    \bottomrule
+  \end{tabular*}
+\end{table*}
+
+\section{Optimizer Plan Catalog, Crossover Matrix, and Reproducibility}
+\label{app:repro}
+
+\subsection{Complete 22-Workload Multi-Join Catalog}
+\label{app:exp2-full}
+
+Table~\ref{tab:app-exp2} lists all 22 connected equijoin workloads from \texttt{exp2\_\allowbreak plan\_\allowbreak flips.json}: 10 TPC-H chains/stars (\texttt{TPCH-MJ1}--\texttt{10}), 6 Star Schema Benchmark graphs (\texttt{SSB-Q1}--\texttt{6}~\cite{oneil2009ssb}), and 6 asymmetric churn graphs (\texttt{ASYM-1}--\texttt{6}). Across every workload, heuristic Pareto bitmask DP matches the exhaustive legal-tree oracle within $1.82\times 10^{-12}$\,ms ($0.0000\%$ gap; $8/22$ \sys plans contain at least one \textsc{SMJ} proxy node, while column \texttt{LDJ} gives strictly Layer~(i) plans). Table~\ref{tab:app-exp2-merkle} reports the paired \textsc{VD-Merkle} executed 3-table plan validation showing how copy-on-write view cloning ($3.43$--$6.20$\,ms) turns $1.55\times$--$1.82\times$ steady-state gains into $0.08\times$--$0.16\times$ net speedups on \texttt{EXEC-FLIP-1}--\texttt{3}, motivating the backend guidance in \S\ref{sec:discussion}.
+
+\begin{table*}[t]
+  \caption{Complete 22-workload multi-join optimizer catalog (\texttt{exp2\_plan\_flips.json}, modeled costs in ms). \texttt{PO}: fixed-order \texttt{PlainOrder+ProofOps}; \texttt{LDJ}: \texttt{VDOrder+LDJOnly} (pure Layer~(i)); \texttt{Ord.}: join-order flip vs.\ \texttt{PlainOpt}.}
+  \label{tab:app-exp2}
+  \footnotesize
+  \setlength{\tabcolsep}{2.5pt}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcrrrrrrrrrr@{}}
+    \toprule
+    Workload & $|V|$ & Churn (\%) & PlainOpt & PO & LDJ & StaticOpt & \sys & Gap (\%) & Ord. & vs.\ PO & vs.\ Stat. \\
+    \midrule
+    \texttt{TPCH-MJ1} & 4 & $0.001$ & $279.7$ & $279.7$ & $273.3$ & $101{,}526.4$ & $273.3$ & $0.0000$ & $\checkmark$ & $1.02\times$ & $371.5\times$ \\
+    \texttt{TPCH-MJ2} & 4 & $0.005$ & $611.5$ & $611.5$ & $535.6$ & $190{,}940.9$ & $535.6$ & $0.0000$ & $\checkmark$ & $1.14\times$ & $356.5\times$ \\
+    \texttt{TPCH-MJ3} & 4 & $0.010$ & $627.0$ & $627.0$ & $567.3$ & $101{,}526.4$ & $567.3$ & $0.0000$ & $\checkmark$ & $1.11\times$ & $179.0\times$ \\
+    \texttt{TPCH-MJ4} & 4 & $0.050$ & $3{,}785.9$ & $3{,}785.9$ & $3{,}065.0$ & $190{,}940.9$ & $3{,}065.0$ & $0.0000$ & $\checkmark$ & $1.24\times$ & $62.3\times$ \\
+    \texttt{TPCH-MJ5} & 4 & $0.100$ & $4{,}038.2$ & $4{,}038.2$ & $3{,}402.3$ & $101{,}526.4$ & $3{,}402.3$ & $0.0000$ & $\checkmark$ & $1.19\times$ & $29.8\times$ \\
+    \texttt{TPCH-MJ6} & 5 & $0.200$ & $18{,}298.0$ & $15{,}202.5$ & $14{,}525.0$ & $192{,}517.0$ & $12{,}174.7$ & $0.0000$ & $\checkmark$ & $1.25\times$ & $15.8\times$ \\
+    \texttt{TPCH-MJ7} & 5 & $0.500$ & $22{,}152.9$ & $18{,}602.9$ & $18{,}229.0$ & $103{,}102.5$ & $14{,}805.5$ & $0.0000$ & $\checkmark$ & $1.26\times$ & $7.0\times$ \\
+    \texttt{TPCH-MJ8} & 5 & $1.000$ & $68{,}527.5$ & $54{,}380.9$ & $60{,}975.2$ & $192{,}517.0$ & $47{,}103.4$ & $0.0000$ & $\checkmark$ & $1.15\times$ & $4.1\times$ \\
+    \texttt{TPCH-MJ9} & 5 & $5.000$ & $141{,}767.6$ & $103{,}102.5$ & $141{,}767.6$ & $103{,}102.5$ & $103{,}102.5$ & $0.0000$ & $\checkmark$ & $1.00\times$ & $1.0\times$ \\
+    \texttt{TPCH-MJ10} & 5 & $10.000$ & $451{,}017.5$ & $192{,}517.0$ & $450{,}827.3$ & $192{,}517.0$ & $192{,}517.0$ & $0.0000$ & $\times$ & $1.00\times$ & $1.0\times$ \\
+    \midrule
+    \texttt{SSB-Q1} & 4 & $0.010$ & $559.7$ & $559.7$ & $557.8$ & $103{,}259.3$ & $557.8$ & $0.0000$ & $\checkmark$ & $1.00\times$ & $185.1\times$ \\
+    \texttt{SSB-Q2} & 4 & $0.050$ & $1{,}887.6$ & $1{,}887.6$ & $1{,}825.9$ & $103{,}347.5$ & $1{,}825.9$ & $0.0000$ & $\checkmark$ & $1.03\times$ & $56.6\times$ \\
+    \texttt{SSB-Q3} & 4 & $0.100$ & $3{,}949.7$ & $3{,}949.7$ & $3{,}945.6$ & $103{,}523.8$ & $3{,}945.6$ & $0.0000$ & $\checkmark$ & $1.00\times$ & $26.2\times$ \\
+    \texttt{SSB-Q4} & 4 & $0.500$ & $18{,}287.1$ & $15{,}510.6$ & $16{,}457.6$ & $104{,}052.9$ & $15{,}317.3$ & $0.0000$ & $\checkmark$ & $1.01\times$ & $6.8\times$ \\
+    \texttt{SSB-Q5} & 4 & $2.500$ & $64{,}766.6$ & $56{,}936.8$ & $64{,}729.5$ & $103{,}700.2$ & $56{,}936.8$ & $0.0000$ & $\times$ & $1.00\times$ & $1.8\times$ \\
+    \texttt{SSB-Q6} & 4 & $8.000$ & $204{,}975.1$ & $104{,}229.3$ & $204{,}897.8$ & $104{,}229.3$ & $104{,}229.3$ & $0.0000$ & $\times$ & $1.00\times$ & $1.0\times$ \\
+    \midrule
+    \texttt{ASYM-1} & 3 & $0.200$ & $5{,}743.2$ & $5{,}743.2$ & $5{,}743.2$ & $88{,}187.0$ & $5{,}743.2$ & $0.0000$ & $\times$ & $1.00\times$ & $15.4\times$ \\
+    \texttt{ASYM-2} & 3 & $0.200$ & $3{,}083.6$ & $3{,}083.6$ & $3{,}083.6$ & $88{,}187.0$ & $3{,}083.6$ & $0.0000$ & $\times$ & $1.00\times$ & $28.6\times$ \\
+    \texttt{ASYM-3} & 3 & $0.200$ & $901.2$ & $901.2$ & $535.3$ & $58{,}531.2$ & $535.3$ & $0.0000$ & $\checkmark$ & $1.68\times$ & $109.4\times$ \\
+    \texttt{ASYM-4} & 3 & $2.000$ & $5{,}861.5$ & $5{,}861.5$ & $2{,}948.6$ & $57{,}388.7$ & $2{,}948.6$ & $0.0000$ & $\checkmark$ & $1.99\times$ & $19.5\times$ \\
+    \texttt{ASYM-5} & 3 & $2.000$ & $4{,}430.8$ & $4{,}430.8$ & $2{,}245.5$ & $56{,}246.2$ & $2{,}245.5$ & $0.0000$ & $\checkmark$ & $1.97\times$ & $25.0\times$ \\
+    \texttt{ASYM-6} & 3 & $0.400$ & $693.0$ & $693.0$ & $401.6$ & $54{,}110.2$ & $401.6$ & $0.0000$ & $\checkmark$ & $1.73\times$ & $134.7\times$ \\
+    \bottomrule
+  \end{tabular*}
+\end{table*}
+
+\begin{table}[t]
+  \caption{Executed 3-table join-order validation on \textsc{VD-Merkle} (\texttt{exp2\_merkle\_validation.json}, $n=5$ means in ms, $25/25$ SQL-equiv.).}
+  \label{tab:app-exp2-merkle}
+  \footnotesize
+  \setlength{\tabcolsep}{1.6pt}
+  \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+    \toprule
+    Case & PO Stdy & VD Stdy & PO Mnt & VD Mnt & Stdy & Net \\
+    \midrule
+    \texttt{FLIP-1} & $0.52$ & $0.28$ & $0.00$ & $6.20$ & $1.82\times$ & $0.08\times$ \\
+    \texttt{FLIP-2} & $0.85$ & $0.47$ & $0.00$ & $5.64$ & $1.82\times$ & $0.16\times$ \\
+    \texttt{FLIP-3} & $0.33$ & $0.21$ & $0.00$ & $3.43$ & $1.55\times$ & $0.09\times$ \\
+    \texttt{BOUND-4} & $0.20$ & $0.14$ & $0.00$ & $4.37$ & $1.43\times$ & $0.04\times$ \\
+    \texttt{CTRL-5} & $3.35$ & $3.37$ & $9.54$ & $8.81$ & $0.99\times$ & $1.06\times$ \\
+    \bottomrule
+  \end{tabular*}
+\end{table}
+
+\subsection{Five-Configuration Crossover Matrix}
+\label{app:exp3-full}
+
+Table~\ref{tab:app-exp3} summarizes the five $(N, \alpha_p)$ configurations across all 14 update ratios $\rho \in [0.05\%, 20\%]$ ($70$ settings $\times 3$ reps $= 210$ total trials, job 2843824, using \texttt{sort\_merge\_prove\_ms} directly since it already equals \texttt{commit\_ms + prove\_ms} per \texttt{main.rs:2015} and \texttt{audit\_r6\_ledger.py}). Across all settings, $\hat{\tau}^*(N, \alpha_p)$ tracks the matched empirical proxy crossover monotonically ($\alpha_p: 0.05 \to 0.50$ shifts $\tau^*_{\mathrm{obs}}: 13.26\% \to 5.62\%$), achieving $197/210$ faster-arm picks ($41/42$ out-of-sample at $(80\text{k}, 0.25)$, max regret $0.07\%$), $202/210$ within $5\%$ regret, and $198/210$ live online dispatches within $5\%$ regret (a separate offline R5 calibration replay from job 2846092 yields $200/210$ faster and $203/210 \le 5\%$, flipping only the three $(50\text{k}, 0.50, 6\%)$ trials).
+
+\begin{table}[t]
+  \caption{Five-config proxy crossover summary (\texttt{exp3\_phase\_transition.json}, job 2843824, $n=42$ trials per config; matches \texttt{audit\_r6\_ledger.py}). \texttt{OOS}: out-of-sample; \texttt{Live}: online $\le 5\%$.}
+  \label{tab:app-exp3}
+  \footnotesize
+  \setlength{\tabcolsep}{1.1pt}
+  \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lcrrrrrr@{}}
+    \toprule
+    $(N, \alpha_p)$ & OOS & $\alpha_p^{\mathrm{obs}}$ & $\hat{\tau}^* / \tau^*_{\mathrm{obs}}$ & Fast & $\le 5\%$ & MaxR & Live \\
+    \midrule
+    $(20\text{k}, 0.15)$ & $\times$ & $0.1515$ & $12.88/11.77$ & $40/42$ & $41/42$ & $6.67\%$ & $41/42$ \\
+    $(50\text{k}, 0.05)$ & $\times$ & $0.0500$ & $18.00/13.26$ & $39/42$ & $39/42$ & $15.63\%$ & $37/42$ \\
+    $(50\text{k}, 0.15)$ & $\times$ & $0.1505$ & $12.49/10.29$ & $38/42$ & $39/42$ & $20.51\%$ & $38/42$ \\
+    $(50\text{k}, 0.50)$ & $\times$ & $0.5022$ & $6.03/5.62$ & $39/42$ & $41/42$ & $10.12\%$ & $41/42$ \\
+    $(80\text{k}, 0.25)$ & $\checkmark$ & $0.2499$ & $9.39/8.01$ & $41/42$ & $42/42$ & $0.07\%$ & $41/42$ \\
+    \midrule
+    \textbf{Total} & -- & -- & -- & $\mathbf{197/210}$ & $\mathbf{202/210}$ & $\mathbf{20.51\%}$ & $\mathbf{198/210}$ \\
+    \bottomrule
+  \end{tabular*}
+\end{table}
+
+Table~\ref{tab:app-exp3-sweep} gives all five 14-point $\rho \in [0.05\%, 20\%]$ latency trajectories ($210$ trials total) behind Figure~\ref{fig:phase_transition} and Table~\ref{tab:app-exp3}. At small $\rho$ ($|\Delta| < B_{\Delta} = 96$), minor non-monotonicity reflects wrapper amortization and surviving-delta variance inside one $96$-row sub-batch. Above $1\%$, incremental \texttt{Delta-Lookup} scales nearly linearly with $\rho$ while the \texttt{Sort-Merge} proxy stays anchored near $3.9$--$4.4$\,s ($20\text{k}$), $8.9$--$10.4$\,s ($50\text{k}$), and $14.3$--$16.0$\,s ($80\text{k}$), producing sharp mode switches (\texttt{L}$\to$\texttt{S}) governed by $\hat{\tau}^*(N,\alpha_p)$.
+
+\begin{table*}[t]
+  \caption{Complete 14-ratio \textsc{EXP 3} proxy crossover sweep across all 5 configs ($210$ trials, \texttt{exp3\_phase\_transition.json}, job 2843824, $n=3$ means in ms). Uses \texttt{sort\_merge\_prove\_ms} directly (incl.\ commit); \texttt{Disp.} gives arm (\texttt{L}=\textsc{LDJ}, \texttt{S}=\textsc{SMJ} proxy) and live ms.}
+  \label{tab:app-exp3-sweep}
+  \scriptsize
+  \setlength{\tabcolsep}{1.6pt}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}rrcrcrcrcrc@{}}
+    \toprule
+    & \multicolumn{2}{c}{$(20\text{k}, \alpha_p=0.15)$} & \multicolumn{2}{c}{$(50\text{k}, \alpha_p=0.05)$} & \multicolumn{2}{c}{$(50\text{k}, \alpha_p=0.15)$} & \multicolumn{2}{c}{$(50\text{k}, \alpha_p=0.50)$} & \multicolumn{2}{c}{OOS $(80\text{k}, \alpha_p=0.25)$} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}\cmidrule(lr){10-11}
+    $\rho$ & LDJ/SMJ & Disp. & LDJ/SMJ & Disp. & LDJ/SMJ & Disp. & LDJ/SMJ & Disp. & LDJ/SMJ & Disp. \\
+    \midrule
+    $0.05\%$ & $126/3{,}898$ & L($129$) & $139/9{,}132$ & L($137$) & $146/9{,}127$ & L($149$) & $192/9{,}312$ & L($195$) & $167/14{,}257$ & L($169$) \\
+    $0.10\%$ & $133/3{,}853$ & L($133$) & $118/8{,}926$ & L($120$) & $151/9{,}012$ & L($152$) & $245/9{,}287$ & L($242$) & $210/14{,}308$ & L($214$) \\
+    $0.25\%$ & $140/4{,}110$ & L($134$) & $292/9{,}300$ & L($290$) & $347/9{,}264$ & L($354$) & $521/9{,}224$ & L($530$) & $560/14{,}283$ & L($562$) \\
+    $0.50\%$ & $313/4{,}122$ & L($299$) & $419/9{,}158$ & L($421$) & $523/9{,}130$ & L($522$) & $939/9{,}832$ & L($950$) & $1{,}062/14{,}482$ & L($1{,}047$) \\
+    $1.00\%$ & $432/4{,}220$ & L($426$) & $818/9{,}354$ & L($814$) & $1{,}059/9{,}216$ & L($1{,}068$) & $1{,}929/9{,}561$ & L($1{,}952$) & $1{,}949/14{,}732$ & L($1{,}897$) \\
+    $2.00\%$ & $860/4{,}070$ & L($842$) & $1{,}529/9{,}426$ & L($1{,}590$) & $2{,}033/9{,}440$ & L($2{,}027$) & $3{,}484/9{,}865$ & L($3{,}491$) & $3{,}787/14{,}776$ & L($3{,}709$) \\
+    $4.00\%$ & $1{,}597/4{,}116$ & L($1{,}555$) & $2{,}903/9{,}137$ & L($2{,}964$) & $3{,}786/9{,}524$ & L($3{,}783$) & $6{,}938/9{,}672$ & L($6{,}952$) & $7{,}265/14{,}908$ & L($7{,}488$) \\
+    $5.00\%$ & $1{,}984/4{,}224$ & L($1{,}966$) & $3{,}768/9{,}463$ & L($3{,}752$) & $4{,}910/9{,}249$ & L($4{,}909$) & $8{,}830/9{,}811$ & L($8{,}871$) & $9{,}128/15{,}096$ & L($9{,}524$) \\
+    $6.00\%$ & $2{,}394/4{,}220$ & L($2{,}396$) & $4{,}517/9{,}689$ & L($4{,}524$) & $5{,}907/9{,}737$ & L($5{,}923$) & $10{,}463/9{,}870$ & L($10{,}500$) & $10{,}968/15{,}168$ & L($11{,}463$) \\
+    $8.00\%$ & $3{,}093/4{,}308$ & L($3{,}107$) & $5{,}969/9{,}824$ & L($5{,}968$) & $7{,}668/9{,}784$ & L($7{,}672$) & $14{,}156/9{,}891$ & S($9{,}886$) & $15{,}061/15{,}077$ & L($15{,}350$) \\
+    $10.00\%$ & $3{,}697/4{,}355$ & L($3{,}688$) & $7{,}479/9{,}598$ & L($7{,}487$) & $9{,}675/9{,}929$ & L($9{,}711$) & $17{,}608/10{,}305$ & S($9{,}979$) & $19{,}396/15{,}192$ & S($15{,}354$) \\
+    $12.00\%$ & $4{,}490/4{,}404$ & L($4{,}511$) & $8{,}898/9{,}788$ & L($8{,}953$) & $11{,}567/10{,}074$ & L($11{,}493$) & $20{,}945/10{,}179$ & S($10{,}091$) & $23{,}027/15{,}417$ & S($15{,}530$) \\
+    $15.00\%$ & $5{,}838/4{,}304$ & S($4{,}360$) & $11{,}020/9{,}803$ & L($11{,}049$) & $14{,}413/9{,}944$ & S($9{,}757$) & $26{,}260/10{,}301$ & S($10{,}155$) & $28{,}652/15{,}589$ & S($15{,}839$) \\
+    $20.00\%$ & $7{,}619/4{,}428$ & S($4{,}443$) & $14{,}914/10{,}379$ & S($10{,}007$) & $19{,}144/10{,}142$ & S($9{,}919$) & $34{,}972/10{,}263$ & S($10{,}182$) & $38{,}514/16{,}044$ & S($16{,}092$) \\
+    \bottomrule
+  \end{tabular*}
+\end{table*}
+
+\subsection{Module Breakdown, Provenance, and Reproduction}
+\label{app:repro-steps}
+
+Table~\ref{tab:app-loc} documents the exact Rust codebase breakdown ($12{,}015$ LoC, zero compiler warnings under \texttt{rustc 1.100.0-nightly}) and Slurm job provenance on UH HPC \texttt{core64} (CPU-only, zero GPUs). All artifacts are archived at \url{https://github.com/liang-junkai/VeriDelta}. Reproducing the verification and ledger checks requires only two commands:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \texttt{cargo test --release} inside \texttt{engine/}: executes all 7 integration suites (incl.\ 17 adversarial attacks, 80-pair BI replay, wire round-trips, and checkpoint restore) in $44.20$\,s.
+  \item \texttt{python scripts/audit\_r6\_ledger.py}: re-audits all $1{,}770$ \textsc{EXP 1a} wire frames, R4/R5 \textsc{EXP 3} calibration sensitivity, and all $120/120$ five-wave \textsc{EXP 4c} query checks from raw JSON logs.
+\end{itemize}
+
+\begin{table}[t]
+  \caption{Rust engine module breakdown ($12{,}015$ total LoC) and primary UH HPC \texttt{core64} Slurm provenance (CPU-only).}
+  \label{tab:app-loc}
+  \footnotesize
+  \setlength{\tabcolsep}{1.8pt}
+  \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrl@{}}
+    \toprule
+    File / Job & LoC / ID & Responsibility \\
+    \midrule
+    \texttt{src/commit.rs} & $1{,}650$ & KZG/Merkle dirs, transitions, RevFK \\
+    \texttt{src/baselines.rs} & $1{,}633$ & Cost proxies \& Merkle runner \\
+    \texttt{src/prover.rs} & $1{,}603$ & 0--2-hop Z-Set \& wire codecs \\
+    \texttt{src/lookup.rs} & $1{,}005$ & Shifted LogUp \& monotonic sort \\
+    \texttt{src/pmv.rs} & $808$ & PMVs, subsumption \& roll-ups \\
+    \texttt{src/optimizer.rs} & $542$ & Pareto DP \& $\hat{\tau}^*$ dispatch \\
+    \texttt{src/lib,types,tpch,zset.rs} & $1{,}014$ & Crate root, types, schemas, Z-Sets \\
+    \texttt{src/main.rs} & $2{,}968$ & Benchmark runner \& JSON logs \\
+    \texttt{tests/soundness.rs} & $792$ & 7 suites, 17 attacks, BI replay \\
+    \midrule
+    R5 cal / R6 tests & 2846092 & R5 cal: 2846092; R6 tests: 2846227 \\
+    \textsc{EXP 1a/1b} shards & 2846097+ & \textsc{1a}: 2846098--104,145--8 (mrg 2846227) \\
+    \textsc{EXP 2/3/4/5} & 2846108+ & \textsc{2/4c}: 2846228--9; \textsc{3}: 2843780/824 \\
+    \bottomrule
+  \end{tabular*}
+\end{table}
+
+\paragraph{Canonical Wire Framing and Checkpoint Byte Layout.}
+Every incremental wire payload decoded by \texttt{baselines.rs:956,971} and \texttt{prover.rs:1203} separates non-$\Delta$ proof objects from length-prefixed delta records. Under \textsc{VD-Merkle}, $\Delta_t$ serializes as a single \texttt{Vec<ZDelta>} occupying $8 + 64|\Delta|$\,B ($64{,}008$\,B at $|\Delta|=1{,}000$). Under \textsc{VD-KZG}/\textsc{Light}, $\Delta_t$ partitions into $\lceil|\Delta|/96\rceil$ sub-batches totaling $8\lceil|\Delta|/96\rceil + 64|\Delta|$\,B ($64{,}088$\,B at $|\Delta|=1{,}000$, accounting for the exact $80$\,B header difference across $11$ vs.\ $1$ length prefixes). The serialized \texttt{ClientAuditorCheckpoint} stores an $8$-byte count header followed by $c$ base-table fact-chunk commitments and $5$ fixed directory/aggregate roots (32 bytes each in compressed form), totaling $8 + 32(c+5)$\,B ($1{,}736$\,B at $c=49$ for $N=10^5$).
+
+\section{Adversarial Verification Matrix and Guard Counterexamples}
+\label{app:attacks}
+
+\subsection{Seventeen-Attack Soundness Matrix}
+\label{app:attack-table}
+
+Table~\ref{tab:app-attacks} maps all 17 adversarial attack families (18 assertions including \texttt{A14a}/\texttt{A14b}) in \texttt{tests/soundness.rs} to their mutation strategy and rejecting verifier check. Every assertion passes deterministically under \texttt{cargo test --release}.
+
+\begin{table*}[t]
+  \caption{Adversarial soundness test matrix in \texttt{engine/tests/soundness.rs} (17 attack families, 18 assertions). All are deterministically rejected.}
+  \label{tab:app-attacks}
+  \footnotesize
+  \setlength{\tabcolsep}{3.0pt}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lll@{}}
+    \toprule
+    ID & Adversarial Mutation & Rejecting Verifier Check \\
+    \midrule
+    A1 & Flip matched Hop-1 flag from \texttt{true} to \texttt{false} (omit join row) & Strict gap inequality $k_i < q < k_{i+1}$ fails on real key \\
+    A2 & Mutate matched tuple payload field by $+1$ in $\F_r$ & Tuple digest equality $H_{\mathrm{row}}(\hat{s}) = h_i$ fails \\
+    A3 & Supply proof computed over stale dimension root $C_O^{(t)}$ under $C_O^{(t+1)}$ & 4-pairing batched KZG opening against current root fails \\
+    A4 & Negate Z-Set aggregate sum (naive sign-flip attack) & Recomputed \texttt{AggTriple} commitment check rejects mismatch \\
+    A5 & Out-of-envelope PMV query or tampered \texttt{rollup\_pairs} sum & Subsumption rejects; recomputed roll-up commitment mismatches \\
+    A6 & Replace public range table commitment $C_T$ with $\mathcal{O}_{\G_1}$ & Equality check against pinned public $C_T$ rejects \\
+    A7 & Zero out LogUp rational sums $\mathrm{sum}_q, \mathrm{sum}_t$ & Batched $z=0$ openings reject $\sum v(\omega) \neq |H|\cdot v(0)$ \\
+    A8 & Zero-accumulator forgery on unsorted permutation proof & Grand-Product boundary check $L_0(X)(\mathrm{acc}(X)-1)=0$ fails \\
+    A9 & Corrupt degree-shift commitment $C_{\mathrm{shift},q}$ (adaptive) & Bilinear degree-shift pairing Eq.~\eqref{eq:deg-shift} fails \\
+    A10 & Flip Z-Set sign \emph{and} synchronously recompute aggregate comms (adaptive) & Verifier recomputes \texttt{AggTriple} from verified deltas/preimages \\
+    A11 & Replace filter LogUp witness with dummy $[0]$ proof (adaptive) & Fiat-Shamir binding to $(C_S, C_U, C_\Delta, C_{\mathrm{agg}}, p)$ fails \\
+    A12 & Substitute genuine permutation proof of unsorted $[6,2,4]$ into sort & Adjacent-difference LogUp check Eq.~\eqref{eq:mono-sort} fails \\
+    A13 & Modular-wraparound sort endpoint $s_{\mathrm{first}} = 2^{24}+5$ & Endpoint opening check $0 \le s_{\mathrm{first}} \le s_{\mathrm{last}} < 2^{24}$ fails \\
+    A14a & Unbound \texttt{BatchSortMergeProof} with wrong input key commitments & Check \texttt{perm\_proof.comm\_in == expected\_key\_comm} fails \\
+    A14b & Decrement \texttt{proved\_max} in \texttt{GroupMaxFallbackProof} by $1$ (outside Layer~(i)) & Sorted last-element comparison against \texttt{proved\_max} fails \\
+    A15 & Swap live PMV row outside predicate while keeping slot count constant & Recomputed \texttt{compute\_pmv\_comms(slots) == expected\_pmv\_comms} fails \\
+    A16 & Mutate one delta payload relative to committed \texttt{TableTransitionProof} & 4-pairing pre-state opening and dirty-root recomputation fail \\
+    A17 & Drop final child link from \texttt{ReverseFkFanoutProof} chain & Contiguous upper-bound check $c_{d+1} \ge (p+1) \ll 24$ fails \\
+    \bottomrule
+  \end{tabular*}
+\end{table*}
+
+\subsection{Guard Rationales and Illustrative Forgeries}
+\label{app:counterexamples}
+
+Items (1)--(2) state protocol guard rationales, item (3) gives the algebraic wraparound illustration motivating endpoint bounds (alongside test \texttt{A13}'s out-of-range endpoint $2^{24}+5$ in \texttt{tests/soundness.rs:346--364}), and item (4) summarizes the PMV binding check:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Omitting pre-challenge $v(0)$ absorption in LogUp:} Suppose a cheating prover commits to $v_q(X)$ whose evaluation sum over $H$ is nonzero, wait-states until seeing the evaluation point $z$, and chooses a forged claimed constant $v_q^*(0) = \frac{1}{|H|}\sum_{\omega\in H} v_q(\omega)$ alongside a spoofed quotient at $0$. Absorbing $(C_{v_q}, C_{v_t}, v_q(0), v_t(0))$ into the Fiat-Shamir transcript \emph{before} squeezing $z$ removes the prover's degree of freedom and locks both the $0$-point sumcheck and the $z$-point vanishing check.
+  \item \textbf{Omitting the degree-shift pairing (Eq.~\eqref{eq:deg-shift}):} Over an SRS of degree $D = 2|H|$, a prover could add a multiple of $Z_H(X) = X^{|H|} - 1$ to $v_q(X)$ so that $v_q(X)$ matches a valid inverse on $H$ except at an injected fake pole, or shifts evaluations off the domain while canceling the quotient relation at $z$. Checking $e(C_{\mathrm{shift},q} + \zeta C_{\mathrm{shift},t}, [1]_2) = e(C_{v_q} + \zeta C_{v_t}, [\tau^{\mathrm{shift}}]_2)$ enforces $\deg(v_q), \deg(v_t) \le |H|-1$ unconditionally under $q$-SDH.
+  \item \textbf{Omitting endpoint bounds in \texttt{MonotonicSortProof}:} Over $\F_r$ ($r \approx 2^{254}$), the unsorted pair $(s_0, s_1) = (r - 5, 2)$ satisfies $s_1 - s_0 \equiv 7 \pmod r \in [0, 2^{12})$, fooling the difference LogUp equation Eq.~\eqref{eq:mono-sort} despite $r - 5 \gg 2$ as unsigned integers. Opening $s(\omega^0)$ and $s(\omega^{m-1})$ to verify $0 \le s_{\mathrm{first}} \le s_{\mathrm{last}} < 2^{24}$ prevents any wraparound whenever $m \le 2{,}048$, because $s_{m-1} \le s_0 + (m-1)(2^{24}-1) < 2^{35} \ll r$.
+  \item \textbf{Omitting PMV view-slot binding:} Even if $p_j \subseteq p_{\sup}$ holds via valid gap witnesses, a server returning a tampered live-slot array of the same length (e.g., moving one row's date outside $p_j$) alters the query aggregate undetected unless the verifier recomputes \texttt{compute\_pmv\_comms(pmv\_slots)} and checks exact equality against the anchored commitments $\{C_{V_{\sup},c}\}$.
+\end{enumerate}
+
+\section{Algebraic Derivations and Optimizer Analysis}
+\label{app:derivations}
+
+\subsection{Three-Table Bilateral Z-Set Telescoping Identity}
+\label{app:deriv-bilateral}
+
+Let $L_t, O_t, C_t : \mathcal{T} \to \Z$ be finitely supported relations with successor states $L_{t+1} = L_t + \Delta L$, $O_{t+1} = O_t + \Delta O$, and $C_{t+1} = C_t + \Delta C$. Because relational equi-join is bilinear over the abelian group $(\Z, +, 0, -)$ and associative up to canonical tuple flattening, expanding the updated join yields:
+\begin{align*}
+  L_{t+1}\!\bowtie\!O_{t+1}\!\bowtie\!C_{t+1}
+  &= (L_t\!+\!\Delta L)\!\bowtie\!(O_{t+1}\!\bowtie\!C_{t+1}) \\
+  &= \Delta L\!\bowtie\!O_{t+1}\!\bowtie\!C_{t+1} + L_t\!\bowtie\!(O_t\!+\!\Delta O)\!\bowtie\!C_{t+1} \\
+  &= \Delta L\!\bowtie\!O_{t+1}\!\bowtie\!C_{t+1} + L_t\!\bowtie\!\Delta O\!\bowtie\!C_{t+1} \\
+  &\quad + L_t\!\bowtie\!O_t\!\bowtie\!(C_t\!+\!\Delta C).
+\end{align*}
+Subtracting $L_t \bowtie O_t \bowtie C_t$ yields Eq.~\eqref{eq:bilateral}. Expanding the eight primitive products confirms exact cancellation of $L_t \bowtie O_t \bowtie C_t$ and unit multiplicity $+1$ on each of the seven non-empty delta products ($\Delta L\bowtie O_t\bowtie C_t$, $L_t\bowtie\Delta O\bowtie C_t$, $L_t\bowtie O_t\bowtie\Delta C$, $\Delta L\bowtie\Delta O\bowtie C_t$, $\Delta L\bowtie O_t\bowtie\Delta C$, $L_t\bowtie\Delta O\bowtie\Delta C$, and $\Delta L\bowtie\Delta O\bowtie\Delta C$). Critically, the second term pairs $\Delta O$ with pre-state $L_t$ and post-state $C_{t+1}$, while the third term pairs $\Delta C$ with pre-states $(L_t, O_t)$; thus, reading pre-state reverse-FK indexes $C_{\mathrm{rev}, L\to O}^{(t)}$ and $C_{\mathrm{rev}, O\to C}^{(t)}$ \emph{before} applying \texttt{apply\_\allowbreak child\_\allowbreak deltas\_\allowbreak verifiable} guarantees zero missing cross-terms and zero double-counted collisions.
+
+\subsection{Crossover Derivation and Proof of Proposition~\ref{prop:tau-bias}}
+\label{app:deriv-tau}
+
+For a single 1-join workload of base size $N$, filter selectivity $\alpha_p$, and update ratio $\rho = |\Delta|/N$ under a symmetric stream, the homomorphic fact-table update cost $c_{\mathrm{upd}}|\Delta|$ appears equally in both $\mathsf{LDJ}$ and $\mathsf{SMJ}$ and cancels. Dropping the common wrapper $c_{\mathrm{fix}}$, incremental proving cost is
+\[
+  C_{\mathrm{LDJ}}(\rho) = c_{\mathrm{ifft}} + \rho N \Bigl(\tfrac{c_{\mathrm{fix}}}{B_\Delta} + \alpha_p \bigl(c_{\mathrm{open}}\tfrac{\log_2 N}{14} + 26.4\,c_{\mathrm{LU}}\bigr)\Bigr),
+\]
+while parallel sort-merge proving cost is $C_{\mathrm{SMJ}} = N\, c_{\mathrm{SM}}^{\parallel}$. Setting $C_{\mathrm{LDJ}}(\hat{\tau}^*) = C_{\mathrm{SMJ}}$ and dividing numerator and denominator by $N$ recovers Eq.~\eqref{eq:tau-star}:
+\[
+  \hat{\tau}^*(N,\alpha_p) = \frac{c_{\mathrm{SM}}^{\parallel} - c_{\mathrm{ifft}}/N}{c_{\mathrm{fix}}/B_{\Delta} + \alpha_p \!\left(c_{\mathrm{open}} \cdot \frac{\log_2 N}{14} + 26.4\,c_{\mathrm{LU}}\right)}.
+\]
+
+\begin{proof}[Proof of Proposition~\ref{prop:tau-bias}]
+Write the positive denominator of Eq.~\eqref{eq:tau-star} as
+\[
+  D(N,\alpha_p) = \tfrac{c_{\mathrm{fix}}}{B_{\Delta}} + \alpha_p\!\left(c_{\mathrm{open}}\tfrac{\log_2 N}{14} + 26.4\,c_{\mathrm{LU}}\right) > 0,
+\]
+and let $c_{\mathrm{SM}}^{\mathrm{full}} = c_{\mathrm{SM}}^{\parallel} + \delta_{\mathrm{join}}$ with $\delta_{\mathrm{join}} > 0$. Since $c_{\mathrm{SM}}^{\parallel} > c_{\mathrm{ifft}}/N$, both unclamped numerators are strictly positive and
+\[
+  \tau^*_{\mathrm{full,unc}}(N,\alpha_p) - \hat{\tau}^*_{\mathrm{KZG,unc}}(N,\alpha_p)
+  = \frac{\delta_{\mathrm{join}}}{D(N,\alpha_p)} > 0.
+\]
+Clamping both values monotonically to $[0.05\%, 95\%]$ preserves the weak inequality $\hat{\tau}^*_{\mathrm{KZG}}(N,\alpha_p) \le \tau^*_{\mathrm{full}}(N,\alpha_p)$, with strict inequality whenever $\hat{\tau}^*_{\mathrm{KZG,unc}}(N,\alpha_p) \in (0.05\%, 95\%)$. This comparison relates two linear analytical models under symmetric fact updates rather than bounding empirical calibration error.
+\end{proof}
+
+\subsection{Conditional Optimality of Pareto DP and Counterexample}
+\label{app:deriv-dp}
+
+\begin{lemma}[Conditional Pareto DP Optimality]
+\label{lem:pareto-dp}
+Let $G=(V,E)$ be a connected equijoin graph with uncapped frontiers per subset mask $M \subseteq V$ and base-table depths $\hat{N} \ge 16$ (matching \texttt{n\_rows.max(16.0)} in \texttt{optimizer.rs:71}). Define $\mathbf{s}(P) = (\mathrm{cost}(P), \hat{N}(P), \hat{\Delta}(P))$ and say $P_1$ dominates $P_2$ on $M$ if $\mathbf{s}(P_1) \le \mathbf{s}(P_2)$ coordinatewise with at least one strict inequality. If every ancestor join operator preserves coordinatewise dominance in \emph{all three} coordinates $(\mathrm{cost}, \hat{N}, \hat{\Delta})$, then pruning dominated plans per mask $M$ preserves at least one globally optimal connected join tree for $V$.
+\end{lemma}
+
+\begin{proof}
+Proceed by induction on $|M|$. For $|M|=1$, each base table has a unique leaf plan, so the frontier trivially contains the optimum. Assume the invariant holds for proper connected subsets $M_1 \sqcup M_2 = M$ bridged by an edge in $E$. Let $P^*_M = \mathsf{op}(P^*_1, P^*_2)$ be the restriction of a globally optimal tree $P^*$. If $P^*_1$ were dominated by a retained plan $P'_1$ on $M_1$ (symmetrically for $M_2$), then by the assumed extension-preserving dominance hypothesis, replacing $P^*_1$ with $P'_1$ gives a valid connected plan $P'_M$ with $\mathbf{s}(P'_M) \le \mathbf{s}(P^*_M)$ coordinatewise. Applying the hypothesis inductively to every ancestor of $M$ yields a global plan $P'$ with $\mathrm{cost}(P') \le \mathrm{cost}(P^*)$.
+\end{proof}
+
+\noindent\textbf{Counterexample to Unconditional Induction (Implemented Estimator).}
+The implemented recurrence in \texttt{optimizer.rs:\allowbreak 404--413} propagates the child delta fraction $f_i = \min(1, \hat{\Delta}_i/\hat{N}_i)$, which need not be monotone when both $\hat{N}_i$ and $\hat{\Delta}_i$ shrink. Using archived \texttt{calibrated\_\allowbreak model.json} with unit selectivities over connected tables $A=\texttt{lineitem}\,(5000,0)$, $B=\texttt{orders}\,(5000,10)$, $C=\texttt{customer}\,(1000,10)$, and $D=\texttt{supplier}\,(500,0)$ ($\mathsf{LDJ}$ joins):
+\begin{itemize}[leftmargin=*,nosep]
+  \item $P = (A \bowtie B) \bowtie C$: $(334.155\,\text{ms},\, 1150,\, 14.375)$ dominates $Q = A \bowtie (B \bowtie C)$: $(345.533\,\text{ms},\, 1322.5,\, 16.1)$.
+  \item Extending both by $D$ gives $P \bowtie D$: $(474.044\,\text{ms},\, 575,\, \mathbf{7.1875})$ vs.\ $Q \bowtie D$: $(492.403\,\text{ms},\, 575,\, \mathbf{7.0000})$ (reversed $\hat{\Delta}$).
+\end{itemize}
+Both searches still return the same four-table minimum ($350.767$\,ms), and all $22/22$ published $|V|\le 5$ workloads match the exhaustive oracle within $1.82\times 10^{-12}$\,ms without triggering the $64$-entry frontier cap (\texttt{optimizer.rs:453--456}); however, the universal optimality guarantee is \emph{not} claimed for the implemented heuristic.
+
+\section{Cryptographic Security Reductions (Proof of Theorem~\ref{thm:soundness})}
+\label{app:proofs}
+
+We formalize the computational assumptions and give the component lemmas completing the proof of Theorem~\ref{thm:soundness} for Layer~(i) relations.
+
+\paragraph{Cryptographic Assumptions.}
+Let $\mathsf{pp}$ denote the BN254 bilinear group $(\G_1,\G_2,\G_T,e,r,[1]_1,[1]_2)$ of prime order $r\approx 2^{254}$.
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{$q$-SDH~\cite{kate2010kzg}:} Given $([1]_1, [\tau]_1, \dots, [\tau^q]_1, [1]_2, [\tau]_2)$ for uniform $\tau \xleftarrow{\$} \F_r$, no PPT adversary outputs $(c, [1/(\tau+c)]_1)$ ($c \neq -\tau$) with non-negligible probability $\mathsf{Adv}^{\text{$q$-SDH}}_{\mathcal{A}}(\lambda)$, implying KZG evaluation binding up to degree $q$.
+  \item \textbf{Collision Resistance of BLAKE3:} No PPT adversary finds distinct byte strings $x \neq x'$ with $H_{\mathrm{tag}}(x) = H_{\mathrm{tag}}(x')$ (domain-separated via distinct tags \texttt{row}, \texttt{gap}, \texttt{blk}, \texttt{zdelta}) with non-negligible probability $\mathsf{Adv}^{\text{CR}}_{\mathcal{A}}(\lambda)$.
+  \item \textbf{Fiat-Shamir Random Oracle~\cite{fiat1986prove}:} Transcript squeezes $(\gamma, \zeta, \eta, z)$ are modeled as independent uniform samples in $\F_r$ conditioned on all prior absorbed inputs.
+\end{itemize}
+
+\begin{lemma}[Stateless Sorted-Gap Transition Binding]
+\label{lem:transition}
+Assume $q$-SDH holds for KZG parameters $(B, K)$ and BLAKE3 is collision-resistant. If $C_S^{(t)}$ commits to a valid sorted, duplicate-free sentinel-bounded table $S_t$, then no PPT adversary can produce an accepting \textup{\texttt{TableTransitionProof}} mapping $(C_S^{(t)}, \Delta S)$ to $C_S^{(t+1)} \neq \mathsf{Com}(S_t + \Delta S)$ or violating strict sortedness/uniqueness, except with probability at most $\mathsf{Adv}^{\text{$q$-SDH}} + \mathsf{Adv}^{\text{CR}} + O((K+B)/|\F_r|)$.
+\end{lemma}
+
+\begin{proof}
+Consider a PPT adversary $\mathcal{A}$ outputting an accepting proof $\pi_{\mathrm{tr}}$ for $(C_S^{(t)}, C_S^{(t+1)}, \Delta S)$. Because the verifier checks all unique pre-state root openings $(b, d_b)$ against $C_S^{(t)}$ and all intra-bucket slot openings $(s, e_{b,s})$ against $C_{S,b}^{(t)}$ in four batched pairings, evaluation binding of KZG (reducing to $q$-SDH) and collision resistance of $H_{\mathrm{blk}}, H_{\mathrm{gap}}$ force every seeded entry in the verifier's local slot map to equal the unique preimage stored in $S_t$ (otherwise an extractor immediately obtains either a KZG evaluation forgery at some $\omega^b$ or $\omega^s$, or a hash collision). Next, the verifier replays every operation in $\Delta S$ deterministically over the local map: an \texttt{INSERT} requires an empty slot and strict inequality $k_{\mathrm{prev}} < k < k_{\mathrm{next}}$, preserving strict global ordering and key uniqueness inductively; an \texttt{UPDATE} requires matching key $k$ in place; a \texttt{DELETE} requires matching predecessor pointer $k_{\mathrm{prev}}.\mathrm{next} = k$ and row digest equality $h_k = H_{\mathrm{row}}(d.\mathrm{row})$, zeroing the freed slot. Finally, Eq.~\eqref{eq:kzg-update} deterministically recomputes every dirty bucket commitment and root digest, binding $C_S^{(t+1)} = \mathsf{Com}(S_t + \Delta S)$ with probability $1$ conditioned on sound pre-state openings. The Schwartz-Zippel~\cite{schwartz1980fast,zippel1979probabilistic} error for batching the root and slot openings is bounded by $O((K+B)/|\F_r|)$.
+\end{proof}
+
+\begin{lemma}[24-Bit Composite-Key Reverse-FK Completeness]
+\label{lem:revfk}
+Assume $1 \le r.\mathrm{pk}, r.\mathrm{fk} < 2^{24}$ for every child row $r \in R$, and let $C_{\mathrm{rev}}^{(t)}$ commit to sorted composite keys $c(r) = (r.\mathrm{fk} \ll 24) \mid r.\mathrm{pk}$ with sentinel bounds $(0, 2^{64}-1)$. Under $q$-SDH and BLAKE3 collision resistance, any accepting \textup{\texttt{ReverseFkFanoutProof}} for parent key $p$ contains the exact, complete multiset $\{r \in R_t : r.\mathrm{fk} = p\}$ with zero omissions and zero fabrications, except with probability at most $\mathsf{Adv}^{\text{$q$-SDH}} + \mathsf{Adv}^{\text{CR}} + O((K+B)/|\F_r|)$.
+\end{lemma}
+
+\begin{proof}
+Because $r.\mathrm{pk} \in [1, 2^{24}-1]$, the mapping $(r.\mathrm{fk}, r.\mathrm{pk}) \mapsto (r.\mathrm{fk} \ll 24) \mid r.\mathrm{pk}$ is injective and strictly order-preserving on $\mathrm{fk}$. Thus $r.\mathrm{fk} = p$ if and only if $c(r)$ lies strictly inside the open interval $I_p = (p \ll 24,\, (p+1) \ll 24)$. By Lemma~\ref{lem:transition}'s opening binding, every verified chain entry $(c_j, c_j.\mathrm{next}, h_j)$ belongs authentically to $C_{\mathrm{rev}}^{(t)}$. Since the verifier enforces $c_0 \le p \ll 24$, contiguous linking $c_j.\mathrm{next} = c_{j+1}.\mathrm{cur}$ for all $0 \le j < d+1$, and $c_{d+1} \ge (p+1) \ll 24$, any omitted child key $c^* \in I_p$ would necessarily satisfy $c_j < c^* < c_j.\mathrm{next}$ for some $j$, contradicting the gap invariant of the sorted table. Finally, $H_{\mathrm{row}}(r_j) = h_j$ binds every returned child tuple to its authentic committed payload.
+\end{proof}
+
+\begin{lemma}[Degree-Shifted LogUp and Endpoint-Bound Sort Soundness]
+\label{lem:logup-sort}
+Under $q$-SDH for SRS degree $D = 2|H|$ and the random oracle model: (a) a degree-shifted LogUp proof with pre-challenge $(v_q(0), v_t(0))$ absorption certifies multiset inclusion $Q \subseteq T$ except with probability $O((m+s)/|\F_r|)$; and (b) an endpoint-bound \textup{\texttt{MonotonicSortProof}} ($m \le |H|/2 = 2{,}048$) certifies that the committed output sequence is a sorted permutation of its input key commitment over unsigned integers in $[0, 2^{35})$ except with probability $O((m+s)/|\F_r|)$.
+\end{lemma}
+
+\begin{proof}
+For (a), the batched bilinear pairing Eq.~\eqref{eq:deg-shift} checks $X^{\mathrm{shift}} v_q(X)$ and $X^{\mathrm{shift}} v_t(X)$ against committed polynomials bounded by degree $D$. Under $q$-SDH, this forces $\deg(v_q), \deg(v_t) \le D - \mathrm{shift} = |H| - 1$. The constant-term openings at $0$ absorbed before squeezing $z$ establish $\sum_{\omega \in H} v(\omega) = |H|\cdot v(0)$, and the vanishing quotients at random $z$ enforce $v_q(\omega^j)(\gamma + q_j) = s_q(\omega^j)$ and $v_t(\omega^i)(\gamma + t_i) = m_i s_t(\omega^i)$ everywhere on $H$ with Schwartz-Zippel failure at most $O(|H|/|\F_r|)$. Equating the sums recovers the rational derivative identity Eq.~\eqref{eq:logup}, which implies $Q \subseteq T$ as multisets except with probability $O((m+s)/|\F_r|)$ over the choice of $\gamma$~\cite{habock2022logup}. For (b), the Grand-Product permutation check binds the output polynomial $s(X)$ to the input key commitment, Eq.~\eqref{eq:mono-sort} combined with (a) forces each adjacent difference $d_i = s(\omega^{i+1}) - s(\omega^i) \bmod r$ to lie in $[0, 2^{24})$ via two 12-bit limbs, and the batched KZG endpoint openings at $\omega^0$ and $\omega^{m-1}$ enforce $0 \le s_{\mathrm{first}} \le s_{\mathrm{last}} < 2^{24}$. By induction, $0 \le s_i \le s_0 + i(2^{24}-1) < 2^{35} \ll r \approx 2^{254}$, ruling out modular wraparound and certifying exact unsigned monotonicity.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:soundness} (Hybrid Reduction)]
+Fix a single epoch transition and query verification event (chaining $E$ sequential epochs incurs a standard $E\times$ union bound over the per-epoch error below). We conclude via four hybrids separating Layer~(i) protocol components against any PPT adversary $\mathcal{A}$ making at most $Q_{\mathrm{RO}}$ random-oracle queries:
+\begin{itemize}[leftmargin=*,nosep]
+  \item $\mathbf{H}_0$: The real non-interactive execution of \sys over honest setup parameters $(C_S^{(t)}, C_U^{(t)}, C_{\mathrm{rev}}^{(t)}, C_T, C_{\Delta}, C_{\mathrm{agg}}^{(t)})$ (and authenticated view roots $\{C_{V_{\sup},c}\}$ when verifying a PMV query; any cumulative answer display map is tracked separately by the client).
+  \item $\mathbf{H}_1$: Abort if $\mathcal{A}$ produces any valid opening or degree-shift check that disagrees with the unique committed polynomial evaluation (for \textsc{VD-KZG}) or any BLAKE3 collision across domain-separated tags (for both backends). By $q$-SDH and collision resistance, $|\Pr[\mathbf{H}_1] - \Pr[\mathbf{H}_0]| \le \mathsf{Adv}^{\text{$q$-SDH}} + \mathsf{Adv}^{\text{CR}}$.
+  \item $\mathbf{H}_2$: Abort if any \texttt{Table\allowbreak Transition\allowbreak Proof} or \texttt{Reverse\allowbreak Fk\allowbreak Fanout\allowbreak Proof} accepts an inconsistent state or omits a child row. By Lemmas~\ref{lem:transition} and~\ref{lem:revfk} (with a union bound over $Q_{\mathrm{RO}}$ oracle queries), $|\Pr[\mathbf{H}_2] - \Pr[\mathbf{H}_1]| \le O(Q_{\mathrm{RO}}(K+B)/|\F_r|)$.
+  \item $\mathbf{H}_3$: Abort if any LogUp range/gap proof or endpoint-bound \texttt{Monotonic\allowbreak Sort\allowbreak Proof} violates its multiset or ordering relation. By Lemma~\ref{lem:logup-sort}, $|\Pr[\mathbf{H}_3] - \Pr[\mathbf{H}_2]| \le O(Q_{\mathrm{RO}}(m+s+d)/|\F_r|)$.
+\end{itemize}
+In $\mathbf{H}_3$, every accessed triple $(k_i, k_{i+1}, h_i)$ in Algorithm~\ref{alg:inc-prove} is authentically bound to $(C_S^{(t)}, C_U^{(t)})$, every matched dimension row satisfies $H_{\mathrm{row}}(\hat{s}) = h_i$, every unmatched key satisfies a genuine strict gap $k_i < q < k_{i+1}$, and every bilateral cross-term satisfies Eq.~\eqref{eq:bilateral}. Because the verifier deterministically evaluates predicate $p$ on committed $\Delta R$, recomputes all \texttt{AggTriple} entries from verified deltas and matched preimages, checks exact \texttt{compute\_pmv\_comms} equality starting from the authenticated view roots $\{C_{V_{\sup},c}\}$, and verifies fixed-window roll-up commitments, no winning forgery exists in $\mathbf{H}_3$ (probability $0$). Summing the hybrid gaps yields negligible single-step soundness error $\mathsf{Adv}^{\text{$q$-SDH}} + \mathsf{Adv}^{\text{CR}} + O(Q_{\mathrm{RO}}(K+B+m+s+d)/|\F_r|)$ for all Layer~(i) relations. Completeness follows directly because honest execution satisfies every polynomial, hash, gap, and range constraint with probability $1$.
+\end{proof}

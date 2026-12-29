@@ -1,0 +1,94 @@
+% Official PVLDB Volume 20 (VLDB 2027) Regular Research Paper Template
+% Pinned acmart.cls v2.19 (2026/06/27) + pvldb.sty
+\documentclass[sigconf, nonacm]{acmart}
+
+%%% do not modify the following VLDB block %%
+%%% VLDB block start %%%
+\usepackage{pvldb}
+%%% VLDB block end %%%
+
+\usepackage{amsmath,amsthm}
+\usepackage{xspace}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{placeins}
+\usepackage{enumitem}
+\setlength{\emergencystretch}{1.6em}
+
+\providecommand{\TECHREPORT}{0}
+\newif\iftechreport
+\ifnum\TECHREPORT=1 \techreporttrue \else \techreportfalse \fi
+
+% Compact math/system macros
+\newcommand{\sys}{\textsc{VeriDelta}\xspace}
+\newcommand{\fullrep}{\textsc{Full-Reprove}\xspace}
+\newcommand{\incrcmp}{\textsc{IncrCommit-Full}\xspace}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\G}{\mathbb{G}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Com}{\mathsf{Com}}
+\newcommand{\Open}{\mathsf{Open}}
+\newcommand{\Verify}{\mathsf{Verify}}
+\newcommand{\PMV}{\mathsf{PMV}}
+\newcommand{\DeltaOp}{\Delta}
+
+\newtheorem{definition}{Definition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+
+\renewcommand\vldbdoi{XX.XX/XXX.XX}
+\renewcommand\vldbpages{XXX-XXX}
+\renewcommand\vldbavailabilityurl{https://github.com/liang-junkai/VeriDelta}
+
+\begin{document}
+\title{VeriDelta: Proof-Aware Query Optimization and Incremental Maintenance for Dynamic Verifiable Databases}
+
+\author{Junkai Liang}
+\orcid{0009-0003-9070-1950}
+\affiliation{%
+  \institution{Peking University}
+  \city{Beijing}
+  \country{China}
+}
+\email{ljknjupku@gmail.com}
+
+\begin{abstract}
+Verifiable SQL databases attach cryptographic proofs to query answers so external auditors can confirm faithful execution without downloading base tables. Production analytical warehouses, however, receive continuous small update batches while serving overlapping dashboard queries, whereas existing non-interactive engines re-prove untouched base rows per snapshot, ignore update churn during planning, or re-authenticate shared join cores independently per query.
+
+To solve this problem, we introduce \sys, a dynamic verifiable database unifying algebraic incremental maintenance, churn-aware query optimization, and cross-query proof reuse across two backends: chunked BLAKE3 sorted-gap directories (\textsc{VD-Merkle}) for low-latency CPU auditing and two-level bucketed BN254 KZG polynomial directories (\textsc{VD-KZG}/\textsc{Light}) for compact verification bundles. Signed Z-Set deltas pair adjacent-key gap witnesses ($k_i < q < k_{i+1}$, with optional LogUp range proofs on KZG) and composite-key reverse-foreign-key indexes for two-sided joins, advancing roots via stateless transition proofs against a compact $O(c)$ client checkpoint. A calibrated Pareto dynamic-programming optimizer pushes volatile subtrees near the plan root and switches to monotonic sort-merge proving at analytical crossover $\hat{\tau}^*(N,\alpha_p)$, while a view synthesizer maintains liveness-flagged proof-materialized views (PMVs) to verify subsumed dashboard queries and window roll-ups directly against committed view roots.
+
+We find that at $N=10^6$ rows and $\rho=0.10\%$ updates, \textsc{VD-Merkle} finishes commit-plus-proving in $206$--$213$\,ms ($5.9\times$--$46.4\times$ faster than \textsc{VD-KZG}), while \textsc{VD-KZG} cuts non-$\Delta$ multi-join bundles $1.19\times$--$3.14\times$ over \textsc{VD-Merkle} (\textsc{VD-Light}: $23.9$--$24.9$\,ms on filter-aggregates). On three executed join reorderings, charging view maintenance retains $1.07\times$--$1.11\times$ net KZG gains while cutting Merkle speedups from $1.55\times$--$1.82\times$ to $0.08\times$--$0.16\times$. Analytical $\hat{\tau}^*$ matches the faster operator on $197/210$ proxy-cost crossover trials, and warm PMVs speed up dashboard refreshes $7.17\times$--$12.24\times$ on KZG ($2.30\times$--$3.08\times$ end-to-end on Merkle).
+\end{abstract}
+
+\maketitle
+
+%%% do not modify the following VLDB block %%
+%%% VLDB block start %%%
+\vldbtopmatter
+%%% VLDB block end %%%
+
+\input{sections/1_intro}
+\input{sections/2_background}
+\input{sections/3_overview}
+\input{sections/4_incremental}
+\input{sections/5_optimizer_pmv}
+\input{sections/6_evaluation}
+\input{sections/7_discussion}
+\input{sections/8_related}
+\input{sections/9_conclusion}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\iftechreport
+\clearpage
+\appendix
+\input{sections/appendix}
+\fi
+
+\end{document}

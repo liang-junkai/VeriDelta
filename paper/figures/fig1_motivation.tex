@@ -1,0 +1,197 @@
+\documentclass[tikz,border=3pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+
+% Canonical Okabe-Ito palette declarations (using-opentikz contract).
+% Restrained top-venue usage: body uses only otgray, desaturated otblue,
+% and desaturated otorange; zero otteal/otpurple in the figure body.
+\definecolor{otblue}{HTML}{0072B2}
+\definecolor{otorange}{HTML}{E69F00}
+\definecolor{otteal}{HTML}{009E73}
+\definecolor{otpurple}{HTML}{CC79A7}
+\definecolor{otgray}{HTML}{5A5A5A}
+
+\tikzset{
+  card/.style={
+    draw=otgray!58, rounded corners=2.5pt, fill=white, line width=0.68pt,
+    minimum height=1.74cm, minimum width=4.34cm
+  },
+  cardvd/.style={
+    draw=otblue!52!otgray, rounded corners=2.5pt, fill=white, line width=0.72pt,
+    minimum height=1.74cm, minimum width=4.34cm
+  },
+  incard/.style={
+    draw=otgray!58, rounded corners=2.5pt, fill=white, line width=0.68pt,
+    minimum width=3.18cm, minimum height=4.72cm
+  },
+  pill/.style={
+    rounded corners=1.8pt, line width=0.58pt, align=center,
+    font=\sffamily\scriptsize, text=black!88, inner xsep=2.5pt, inner ysep=1.5pt
+  },
+  chipwarm/.style={
+    pill, fill=otorange!14, draw=otorange!55!otgray
+  },
+  chipwarmsoft/.style={
+    pill, fill=otorange!9, draw=otorange!48!otgray
+  },
+  chipblue/.style={
+    pill, fill=otblue!14, draw=otblue!62!otgray
+  },
+  chipgray/.style={
+    pill, fill=otgray!8, draw=otgray!52
+  },
+  chipwhite/.style={
+    pill, fill=white, draw=otgray!48
+  },
+  cellwarm/.style={
+    rectangle, draw=otorange!55!otgray, fill=otorange!14, line width=0.55pt,
+    minimum width=0.33cm, minimum height=0.27cm, inner sep=0pt
+  },
+  cellwhite/.style={
+    rectangle, draw=otgray!45, fill=white, line width=0.55pt,
+    minimum width=0.33cm, minimum height=0.27cm, inner sep=0pt
+  },
+  cellblue/.style={
+    rectangle, draw=otblue!62!otgray, fill=otblue!16, line width=0.6pt,
+    minimum width=0.33cm, minimum height=0.27cm, inner sep=0pt
+  },
+  arr/.style={-{Stealth[length=4.0pt,width=3.0pt]}, line width=0.70pt, draw=otgray!78},
+  arrblue/.style={-{Stealth[length=4.0pt,width=3.0pt]}, line width=0.72pt, draw=otblue!58!otgray},
+  miniarr/.style={-{Stealth[length=3.3pt,width=2.5pt]}, line width=0.56pt, draw=otgray!70},
+  miniarrblue/.style={-{Stealth[length=3.3pt,width=2.5pt]}, line width=0.58pt, draw=otblue!62!otgray},
+  captext/.style={
+    font=\sffamily\footnotesize, align=center, text=black!88,
+    text width=4.08cm, inner sep=0pt
+  },
+  tagtext/.style={
+    font=\sffamily\scriptsize, text=otgray!85!black, anchor=west, inner sep=0pt
+  },
+  divider/.style={draw=otgray!20, line width=0.45pt},
+  lane/.style={rounded corners=4pt, line width=0.66pt, inner xsep=7pt, inner ysep=5pt}
+}
+
+\begin{document}
+\begin{tikzpicture}[font=\sffamily]
+
+  % --- Column centers (wide gap between inBox and Lane A/B for clean branch labels) ---
+  \def\xin{-0.30}
+  \def\xone{5.38}
+  \def\xtwo{10.30}
+  \def\xthree{15.22}
+  \def\ytop{2.30}
+  \def\ybot{-0.58}
+  \def\ymid{0.86}
+
+  % --- Shared Left Input Card ---
+  \node[incard] (inBox) at (\xin, \ymid) {};
+  \node[font=\sffamily\small\bfseries, text=black!90] (inTitle) at (\xin, 2.74)
+    {Dynamic Warehouse};
+  \draw[divider] (\xin - 1.32, 2.38) -- (\xin + 1.32, 2.38);
+
+  \node[pill, fill=otblue!8, draw=otblue!48!otgray, minimum width=2.70cm, minimum height=0.49cm]
+    (inFact) at (\xin, 1.84) {Fact $L$ ($N$) + $\Delta L$ ($\pm w$)};
+  \node[chipgray, minimum width=2.70cm, minimum height=0.49cm]
+    (inDims) at (\xin, 1.12) {Static dims $O \bowtie C$};
+  \node[chipwhite, minimum width=2.70cm, minimum height=0.49cm]
+    (inQueries) at (\xin, 0.40) {BI queries $\{Q_a, Q_b\}$};
+
+  \draw[divider] (\xin - 1.32, -0.10) -- (\xin + 1.32, -0.10);
+  \node[font=\sffamily\scriptsize, text=otgray!85!black, align=center]
+    (inNote) at (\xin, -0.58) {Small batch $|\Delta L| \ll N$\\[-0.5pt]repeated daily refreshes};
+
+  % --- TOP LANE: Static Snapshot Verifiable SQL ---
+  % Column I: Snapshot Re-Commit
+  \node[card] (s2) at (\xone, \ytop) {};
+  \foreach \i in {0,1,2,3,4} {
+    \node[cellwarm] (scell-\i) at (\xone - 1.72 + \i*0.33, \ytop + 0.41) {};
+  }
+  \node[tagtext] (stag1) at (\xone + 0.02, \ytop + 0.41) {all $N$ rows};
+  \draw[divider] (\xone - 1.94, \ytop + 0.01) -- (\xone + 1.94, \ytop + 0.01);
+  \node[captext] (stxt1) at (\xone, \ytop - 0.43)
+    {\textbf{I. Snapshot Re-Commit}\\[2pt]Re-proves base rows \& gaps};
+
+  % Column II: Churn-Blind Join Plan
+  \node[card] (s3) at (\xtwo, \ytop) {};
+  \node[chipwarm, minimum width=1.08cm, minimum height=0.35cm] (s3a) at (\xtwo - 1.28, \ytop + 0.41) {$L\!\bowtie\!O$};
+  \node[chipwarmsoft, minimum width=0.88cm, minimum height=0.35cm] (s3b) at (\xtwo + 0.04, \ytop + 0.41) {$\bowtie C$};
+  \draw[miniarr] (s3a.east) -- (s3b.west);
+  \node[tagtext] (stag2) at (\xtwo + 0.68, \ytop + 0.41) {fixed SMJ};
+  \draw[divider] (\xtwo - 1.94, \ytop + 0.01) -- (\xtwo + 1.94, \ytop + 0.01);
+  \node[captext] (stxt2) at (\xtwo, \ytop - 0.43)
+    {\textbf{II. Churn-Blind Join Plan}\\[2pt]Early volatile $L$; always full SMJ};
+
+  % Column III: Per-Query Re-Proving
+  \node[card] (s4) at (\xthree, \ytop) {};
+  \node[chipwarm, minimum width=1.52cm, minimum height=0.35cm] (s4a) at (\xthree - 1.01, \ytop + 0.41) {Prove $Q_a\!\to\!\pi_a$};
+  \node[chipwarm, minimum width=1.52cm, minimum height=0.35cm] (s4b) at (\xthree + 1.01, \ytop + 0.41) {Prove $Q_b\!\to\!\pi_b$};
+  \draw[divider] (\xthree - 1.94, \ytop + 0.01) -- (\xthree + 1.94, \ytop + 0.01);
+  \node[captext] (stxt3) at (\xthree, \ytop - 0.43)
+    {\textbf{III. Per-Query Re-Proving}\\[2pt]Repeats join: $\mathcal{O}(|\mathcal{W}|\!\cdot\!N\log N)$};
+
+  % --- BOTTOM LANE: VeriDelta ---
+  % Column I: Sorted-Gap & RevFK
+  \node[cardvd] (v2) at (\xone, \ybot) {};
+  \node[cellwhite] (vcell-0) at (\xone - 1.80 + 0*0.33, \ybot + 0.41) {};
+  \node[cellwhite] (vcell-1) at (\xone - 1.80 + 1*0.33, \ybot + 0.41) {};
+  \node[cellblue]  (vcell-2) at (\xone - 1.80 + 2*0.33, \ybot + 0.41) {};
+  \node[cellwhite] (vcell-3) at (\xone - 1.80 + 3*0.33, \ybot + 0.41) {};
+  \node[cellwhite] (vcell-4) at (\xone - 1.80 + 4*0.33, \ybot + 0.41) {};
+  \node[tagtext, text=otblue!68!black, align=left] (vtag1) at (\xone - 0.14, \ybot + 0.41)
+    {$C_S\!\to\!C_S'$, $(k_i,k_j)$};
+  \draw[divider] (\xone - 1.94, \ybot + 0.01) -- (\xone + 1.94, \ybot + 0.01);
+  \node[captext] (vtxt1) at (\xone, \ybot - 0.43)
+    {\textbf{I. Sorted-Gap \& RevFK}\\[2pt]Touches dirty slots \& gaps};
+
+  % Column II: Churn-Aware Pareto DP
+  \node[cardvd] (v3) at (\xtwo, \ybot) {};
+  \node[chipgray, minimum width=1.08cm, minimum height=0.35cm] (v3a) at (\xtwo - 1.28, \ybot + 0.41) {$O\!\bowtie\!C$};
+  \node[chipblue, minimum width=0.96cm, minimum height=0.35cm] (v3b) at (\xtwo + 0.08, \ybot + 0.41) {$\Delta L\!\bowtie\!\cdot$};
+  \draw[miniarrblue] (v3a.east) -- (v3b.west);
+  \node[tagtext, text=otblue!68!black] (vtag2) at (\xtwo + 0.74, \ybot + 0.41) {$\rho \gtrless \hat{\tau}^*$};
+  \draw[divider] (\xtwo - 1.94, \ybot + 0.01) -- (\xtwo + 1.94, \ybot + 0.01);
+  \node[captext] (vtxt2) at (\xtwo, \ybot - 0.43)
+    {\textbf{II. Churn-Aware Pareto DP}\\[2pt]Isolates $O\!\bowtie\!C$; switches at $\hat{\tau}^*$};
+
+  % Column III: Envelope PMV Reuse
+  \node[cardvd] (v4) at (\xthree, \ybot) {};
+  \node[chipblue, minimum width=0.94cm, minimum height=0.35cm] (v4sup) at (\xthree - 0.90, \ybot + 0.41) {$V_{\sup}$};
+  \node[chipwhite, minimum width=0.80cm, minimum height=0.25cm] (v4qa) at (\xthree + 0.88, \ybot + 0.59) {$Q_a$};
+  \node[chipwhite, minimum width=0.80cm, minimum height=0.25cm] (v4qb) at (\xthree + 0.88, \ybot + 0.23) {$Q_b$};
+  \draw[line width=0.58pt, draw=otblue!62!otgray] (v4sup.east) -- (\xthree - 0.02, \ybot + 0.41);
+  \draw[miniarrblue] (\xthree - 0.02, \ybot + 0.41) |- (v4qa.west);
+  \draw[miniarrblue] (\xthree - 0.02, \ybot + 0.41) |- (v4qb.west);
+  \draw[divider] (\xthree - 1.94, \ybot + 0.01) -- (\xthree + 1.94, \ybot + 0.01);
+  \node[captext] (vtxt3) at (\xthree, \ybot - 0.43)
+    {\textbf{III. Envelope PMV Reuse}\\[2pt]$V_{\sup}$ reuse: $\mathcal{O}(|\Delta|B + uK)$ work};
+
+  % --- Background Lane Wrappers (drawn before branch arrows so arrows cross cleanly) ---
+  \begin{scope}[on background layer]
+    \node[lane, draw=otgray!45, dashed, fill=otgray!3, fit=(s2)(s3)(s4),
+          label={[font=\sffamily\small\bfseries, text=otgray!85!black, anchor=south west, yshift=1.5pt]north west:{(a) Static Snapshot Verifiable SQL (Full-Recomputation Paradigm)}}] (laneA) {};
+    \coordinate (bypassPad) at (\xtwo, \ybot - 1.24);
+    \node[lane, draw=otblue!42!otgray, fill=otblue!3, fit=(v2)(v3)(v4)(bypassPad),
+          inner ysep=5.5pt,
+          label={[font=\sffamily\small\bfseries, text=otblue!65!black, anchor=south west, yshift=1.5pt]north west:{(b) VeriDelta: Algebraic Z-Set Maintenance, Churn-Aware Planning \& PMV Reuse}}] (laneB) {};
+  \end{scope}
+
+  % --- Primary Flow Arrows ---
+  \draw[arr] (inBox.east |- s2.west) --
+    node[font=\sffamily\scriptsize, text=otgray!85!black, above=1.5pt, pos=0.44]{$D \cup \Delta L$}
+    (s2.west);
+  \draw[arr] (s2.east) -- (s3.west);
+  \draw[arr] (s3.east) -- (s4.west);
+
+  \draw[arrblue] (inBox.east |- v2.west) --
+    node[font=\sffamily\scriptsize, text=otblue!68!black, above=1.5pt, pos=0.44]{$\Delta L$ stream}
+    (v2.west);
+  \draw[arrblue] (v2.east) -- (v3.west);
+  \draw[arrblue] (v3.east) -- (v4.west);
+
+  % --- Single-query bypass arc below v3 -> v4 ---
+  \draw[arrblue, dashed] (v3.south) -- (bypassPad) -|
+    node[font=\sffamily\scriptsize, fill=otblue!3, inner xsep=3pt, inner ysep=1pt,
+         pos=0.25, text=otblue!68!black]{single-query direct ($\rho \le \hat{\tau}^*$)}
+    (v4.south);
+
+\end{tikzpicture}
+\end{document}
